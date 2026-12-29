@@ -1,0 +1,27 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.aab
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local SDK configuration (machine-specific paths)
+local.properties
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Other
+*.hprof
+.DS_Store
+Thumbs.db

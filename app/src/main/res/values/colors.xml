@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#0E6B5C</color>
+    <color name="brand_primary_dark">#0A4F45</color>
+    <color name="brand_primary_light">#C7F0E6</color>
+    <color name="brand_secondary">#3D5F90</color>
+    <color name="brand_secondary_light">#D8E3FF</color>
+    <color name="app_background">#F4F7F7</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="surface_variant">#E7EEED</color>
+    <color name="text_primary">#13211F</color>
+    <color name="text_secondary">#5C6B69</color>
+    <color name="text_tertiary">#879492</color>
+    <color name="divider">#DDE5E4</color>
+    <color name="online">#1E8E3E</color>
+    <color name="offline">#8A9694</color>
+    <color name="warning">#B26A00</color>
+    <color name="warning_bg">#FFF1D6</color>
+    <color name="error">#BA1A1A</color>
+    <color name="error_bg">#FFE1DF</color>
+    <color name="success_bg">#DDF4E3</color>
+    <color name="success">#176B2C</color>
+    <color name="player_background">#000000</color>
+    <color name="overlay_dark">#99000000</color>
+    <color name="ic_launcher_background">#0E6B5C</color>
+</resources>

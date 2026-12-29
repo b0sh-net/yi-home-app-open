@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YI Home</string>
+    <string name="app_tagline">Le tue telecamere YI, senza pubblicità.</string>
+
+    <string name="login_title">Accedi</string>
+    <string name="login_subtitle">Usa lo stesso account dell\'app YI Home.</string>
+    <string name="hint_account">Email o numero di telefono</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_country">Paese / regione del server</string>
+    <string name="action_login">Accedi</string>
+    <string name="action_register">Crea un account</string>
+    <string name="action_forgot">Password dimenticata?</string>
+
+    <string name="register_title">Crea account</string>
+    <string name="register_subtitle">Registrati sul gateway YI della tua regione.</string>
+    <string name="hint_first_name">Nome</string>
+    <string name="hint_last_name">Cognome</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_mobile">Telefono (opzionale)</string>
+    <string name="hint_confirm_password">Conferma password</string>
+    <string name="terms_accept">Accetto i termini di servizio e l\'informativa privacy di YI.</string>
+    <string name="action_create_account">Registrati</string>
+
+    <string name="reset_title">Recupera password</string>
+    <string name="reset_subtitle_step1">Inserisci l\'email o il numero associato all\'account: ti invieremo un codice di verifica.</string>
+    <string name="reset_subtitle_step2">Inserisci il codice ricevuto e scegli una nuova password.</string>
+    <string name="hint_code">Codice di verifica</string>
+    <string name="hint_new_password">Nuova password</string>
+    <string name="action_send_code">Invia codice</string>
+    <string name="action_reset_password">Reimposta password</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_cameras">Telecamere</string>
+    <string name="nav_events">Eventi</string>
+    <string name="nav_cloud">Cloud</string>
+    <string name="nav_account">Account</string>
+
+    <string name="title_overview">Panoramica</string>
+    <string name="title_cameras">Telecamere</string>
+    <string name="title_events">Eventi</string>
+    <string name="title_cloud">Registrazioni cloud</string>
+    <string name="title_account">Account</string>
+    <string name="title_camera_detail">Dettaglio telecamera</string>
+
+    <string name="action_refresh">Aggiorna</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_save">Salva</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_logout">Esci</string>
+    <string name="action_back">Indietro</string>
+
+    <string name="loading">Caricamento…</string>
+    <string name="no_data">Nessun dato disponibile.</string>
+    <string name="error_generic">Si è verificato un errore. Riprova.</string>
+    <string name="error_session_expired">Sessione scaduta. Accedi di nuovo.</string>
+</resources>
