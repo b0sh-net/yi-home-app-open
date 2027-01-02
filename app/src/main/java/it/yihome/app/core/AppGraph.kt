@@ -24,6 +24,7 @@ object AppGraph {
     fun init(context: Context) {
         if (initialized) return
         val app = context.applicationContext
+        AppStrings.init(app)
         store = SessionStore(app)
         api = YiApi(store)
         devices = DevicesStore(api)

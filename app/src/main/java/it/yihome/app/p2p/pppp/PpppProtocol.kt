@@ -1,5 +1,7 @@
 package it.yihome.app.p2p.pppp
 
+import it.yihome.app.core.AppStrings
+import it.yihome.app.R
 import java.net.InetAddress
 import java.security.SecureRandom
 import javax.crypto.Mac
@@ -56,14 +58,14 @@ internal object PpppProtocol {
         val clean = did.trim().uppercase()
         val parts = clean.split('-')
         require(parts.size == 3 && parts[0].isNotEmpty() && parts[1].isNotEmpty() && parts[2].isNotEmpty()) {
-            "DID PPPP non valido: $did"
+            AppStrings.get(R.string.pppp_invalid_did, did)
         }
         require(parts[0].length <= 7 && parts[2].length <= 7) {
-            "DID PPPP non valido: $did"
+            AppStrings.get(R.string.pppp_invalid_did, did)
         }
         val serial = parts[1].toIntOrNull()
-            ?: throw IllegalArgumentException("DID PPPP non valido: $did")
-        require(serial >= 0) { "DID PPPP non valido: $did" }
+            ?: throw IllegalArgumentException(AppStrings.get(R.string.pppp_invalid_did, did))
+        require(serial >= 0) { AppStrings.get(R.string.pppp_invalid_did, did) }
         return DidParts(clean, parts[0], serial, parts[2])
     }
 
@@ -200,7 +202,7 @@ internal object PpppProtocol {
         }
         if (raw.contains(':')) raw = raw.substringBefore(':')
         raw = raw.uppercase()
-        if (raw.length % 2 != 0) throw IllegalArgumentException("InitString non valido (lunghezza dispari)")
+        if (raw.length % 2 != 0) throw IllegalArgumentException(AppStrings.get(R.string.pppp_invalid_initstring_odd))
         val out = ByteArray(raw.length / 2)
         for (i in out.indices) {
             var running = 0x39
@@ -212,7 +214,7 @@ internal object PpppProtocol {
         }
         val text = String(out, Charsets.US_ASCII)
         val servers = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        if (servers.isEmpty()) throw IllegalArgumentException("InitString senza server directory")
+        if (servers.isEmpty()) throw IllegalArgumentException(AppStrings.get(R.string.pppp_invalid_initstring_no_servers))
         return servers
     }
 

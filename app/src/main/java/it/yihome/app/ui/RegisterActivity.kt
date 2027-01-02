@@ -9,7 +9,6 @@ import android.widget.AdapterView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -23,7 +22,7 @@ import it.yihome.app.core.friendlyMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class RegisterActivity : AppCompatActivity() {
+class RegisterActivity : BaseActivity() {
     private lateinit var firstNameField: TextInputLayout
     private lateinit var lastNameField: TextInputLayout
     private lateinit var emailField: TextInputLayout
@@ -69,11 +68,11 @@ class RegisterActivity : AppCompatActivity() {
         )
 
         val top = hbox()
-        val back = iconButton(R.drawable.ic_arrow_back, "Indietro")
+        val back = iconButton(R.drawable.ic_arrow_back, getString(R.string.action_back))
         back.setOnClickListener { finish() }
         top.addView(back)
         top.addView(
-            txt("Crea account", 22f, R.color.text_primary, bold = true),
+            txt(getString(R.string.register_title), 22f, R.color.text_primary, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(6)
             },
@@ -87,7 +86,7 @@ class RegisterActivity : AppCompatActivity() {
         )
         page.addView(
             txt(
-                "Registrati sul gateway YI della tua regione. Dopo la creazione potresti dover confermare l'email.",
+                getString(R.string.register_subtitle),
                 13.5f,
                 R.color.text_secondary,
             ),
@@ -101,23 +100,23 @@ class RegisterActivity : AppCompatActivity() {
         val body = vbox()
 
         val nameRow = hbox(gravity = Gravity.TOP)
-        firstNameField = field("Nome")
-        lastNameField = field("Cognome")
+        firstNameField = field(getString(R.string.hint_first_name))
+        lastNameField = field(getString(R.string.hint_last_name))
         nameRow.add(firstNameField, width = 0, end = 5, weight = 1f)
         nameRow.add(lastNameField, width = 0, start = 5, weight = 1f)
         body.add(nameRow, top = 2)
 
-        emailField = field("Email", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        emailField = field(getString(R.string.hint_email), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         body.add(emailField, top = 10)
-        mobileField = field("Telefono (opzionale)", InputType.TYPE_CLASS_PHONE)
+        mobileField = field(getString(R.string.hint_mobile), InputType.TYPE_CLASS_PHONE)
         body.add(mobileField, top = 10)
 
-        body.add(txt("Paese / regione del server", 12.5f, R.color.text_secondary), top = 14)
+        body.add(txt(getString(R.string.hint_country), 12.5f, R.color.text_secondary), top = 14)
         val countries = Regions.countries
         val currentCountry = AppGraph.store.currentCountry
         val selectedIndex = countries.indexOfFirst { it.country == currentCountry.country }.coerceAtLeast(0)
         val countrySpinner = spinner(
-            countries.map { "${it.countryName} (${it.dialCode}) • ${Constants.regionLabel(it.server)}" },
+            countries.map { getString(R.string.country_spinner_format, it.countryName, it.dialCode, Constants.regionLabel(it.server)) },
             selectedIndex,
         )
         countrySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -134,13 +133,13 @@ class RegisterActivity : AppCompatActivity() {
         }
         body.add(countrySpinner, top = 4)
 
-        passwordField = field("Password (almeno 6 caratteri)", password = true)
+        passwordField = field(getString(R.string.hint_password_min), password = true)
         body.add(passwordField, top = 14)
-        confirmField = field("Conferma password", password = true)
+        confirmField = field(getString(R.string.hint_confirm_password), password = true)
         body.add(confirmField, top = 10)
 
         termsCheck = MaterialCheckBox(this).apply {
-            text = "Accetto i termini di servizio e l'informativa privacy di YI."
+            text = getString(R.string.terms_accept)
             textSize = 13f
             setTextColor(color(R.color.text_secondary))
             setPadding(dp(4), dp(12), dp(4), dp(4))
@@ -151,15 +150,15 @@ class RegisterActivity : AppCompatActivity() {
         body.add(errorText, top = 8)
         successText = txt("", 13f, R.color.success).apply { visibility = View.GONE }
         body.add(successText, top = 8)
-        progressRow = loadingView("Creazione account...").apply { visibility = View.GONE }
+        progressRow = loadingView(getString(R.string.register_progress)).apply { visibility = View.GONE }
         body.add(progressRow, top = 8)
 
-        formButton = button("Registrati", primary = true)
+        formButton = button(getString(R.string.action_create_account), primary = true)
         formButton.setOnClickListener { submit() }
         body.add(formButton, top = 10)
 
         val note = txt(
-            "La registrazione viene inviata direttamente al gateway YI della regione scelta.",
+            getString(R.string.register_note),
             12f,
             R.color.text_tertiary,
         )
@@ -185,23 +184,23 @@ class RegisterActivity : AppCompatActivity() {
         val password = passwordField.edit().text?.toString().orEmpty()
         val confirm = confirmField.edit().text?.toString().orEmpty()
         if (firstName.isBlank() || lastName.isBlank()) {
-            showError("Inserisci nome e cognome.")
+            showError(getString(R.string.register_error_name))
             return
         }
         if (email.isBlank() || !email.contains("@")) {
-            showError("Inserisci un indirizzo email valido.")
+            showError(getString(R.string.register_error_email))
             return
         }
         if (password.length < 6) {
-            showError("Usa una password di almeno 6 caratteri.")
+            showError(getString(R.string.register_error_password_short))
             return
         }
         if (password != confirm) {
-            showError("Le due password non coincidono.")
+            showError(getString(R.string.register_error_password_mismatch))
             return
         }
         if (!termsCheck.isChecked) {
-            showError("Accetta i termini e l'informativa privacy per continuare.")
+            showError(getString(R.string.register_error_terms))
             return
         }
         hideKeyboard()
@@ -224,8 +223,7 @@ class RegisterActivity : AppCompatActivity() {
                     ),
                 )
                 progressRow.visibility = View.GONE
-                successText.text =
-                    "Account creato. Se YI richiede la verifica email, confermala prima di accedere."
+                successText.text = getString(R.string.register_success)
                 successText.visibility = View.VISIBLE
                 delay(1800)
                 finish()

@@ -1,5 +1,7 @@
 package it.yihome.app.p2p
 
+import it.yihome.app.core.AppStrings
+import it.yihome.app.R
 import it.yihome.app.core.SdEvent
 import it.yihome.app.core.YiApi
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,7 @@ object P2pService {
                 session.sendCommand(Tnp.COMMAND_EVENT_LIST, TnpCommands.listEventsPayload(from, now))
                 val response = session.waitForCommand(Tnp.COMMAND_EVENT_LIST_RESP, 15_000)
                     ?: throw P2pException(
-                        "La telecamera non ha risposto all'elenco delle registrazioni.",
+                        AppStrings.get(R.string.p2p_list_events_timeout),
                     )
                 TnpCommands.parseEventList(response).sortedByDescending { it.start }
             } finally {

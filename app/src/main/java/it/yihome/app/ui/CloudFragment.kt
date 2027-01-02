@@ -155,7 +155,7 @@ class CloudFragment : Fragment() {
                 loadedDays = requestedDays
                 error = ""
             } else if (failure != null && uid == selectedUid && requestedDays == days) {
-                error = failure ?: "Impossibile caricare le registrazioni cloud."
+                error = failure ?: getString(R.string.cloud_error_load)
                 clips = emptyList()
                 loadedUid = ""
                 loadedDays = -1
@@ -189,17 +189,17 @@ class CloudFragment : Fragment() {
 
         val header = context.hbox(android.view.Gravity.CENTER)
         val titleBox = context.vbox()
-        titleBox.add(context.txt("Registrazioni cloud", 23f, R.color.text_primary, bold = true))
+        titleBox.add(context.txt(context.getString(R.string.title_cloud), 23f, R.color.text_primary, bold = true))
         titleBox.add(
             context.txt(
-                "Riproduci le clip salvate nel cloud YI per le tue telecamere.",
+                context.getString(R.string.cloud_subtitle),
                 13.5f,
                 R.color.text_secondary,
             ),
             top = 3,
         )
         header.addView(titleBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val refresh = context.iconButton(R.drawable.ic_refresh, "Aggiorna registrazioni cloud")
+        val refresh = context.iconButton(R.drawable.ic_refresh, context.getString(R.string.desc_refresh_cloud))
         refresh.setOnClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 launch { AppGraph.devices.refresh(force = true) }
@@ -220,7 +220,7 @@ class CloudFragment : Fragment() {
         }
         if (devicesState.loading && devices.isEmpty()) {
             val loadingCard = context.card(12)
-            loadingCard.addView(context.loadingView("Caricamento telecamere..."))
+            loadingCard.addView(context.loadingView(context.getString(R.string.loading_cameras)))
             content.add(loadingCard, top = 12)
             return
         }
@@ -230,9 +230,9 @@ class CloudFragment : Fragment() {
                 emptyCard.addView(
                     context.emptyState(
                         R.drawable.ic_cloud,
-                        "Nessuna telecamera",
-                        "Le registrazioni cloud sono disponibili per le telecamere del tuo account.",
-                        "Aggiorna",
+                        context.getString(R.string.empty_no_cameras),
+                        context.getString(R.string.cloud_no_cameras_message),
+                        context.getString(R.string.action_refresh),
                     ) {
                         viewLifecycleOwner.lifecycleScope.launch {
                             AppGraph.devices.refresh(force = true)
@@ -246,7 +246,7 @@ class CloudFragment : Fragment() {
 
         val filterCard = context.card(14)
         val filterBody = context.vbox()
-        filterBody.add(context.txt("Telecamera", 12.5f, R.color.text_secondary))
+        filterBody.add(context.txt(context.getString(R.string.label_camera), 12.5f, R.color.text_secondary))
         val labels = devices.map { Formatters.deviceName(it) }
         val selectedIndex = devices.indexOfFirst { it.uid == selectedUid }.coerceAtLeast(0)
         val cameraSpinner = context.spinner(labels, selectedIndex)
@@ -262,10 +262,10 @@ class CloudFragment : Fragment() {
 
         val daysRow = context.hbox()
         daysRow.addView(
-            context.txt("Periodo", 12.5f, R.color.text_secondary),
+            context.txt(context.getString(R.string.label_period), 12.5f, R.color.text_secondary),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
-        listOf(7 to "7 giorni", 30 to "30 giorni").forEach { (value, label) ->
+        listOf(7 to context.getString(R.string.cloud_days_7), 30 to context.getString(R.string.cloud_days_30)).forEach { (value, label) ->
             val button = context.button(label, primary = days == value).apply {
                 textSize = 12.5f
                 minimumHeight = context.dp(36)
@@ -288,8 +288,12 @@ class CloudFragment : Fragment() {
         content.add(
             context.txt(
                 if (selectedDevice != null) {
-                    "${Formatters.deviceName(selectedDevice)} • ${Formatters.deviceModel(selectedDevice)} • " +
-                        "ultimi $days giorni"
+                    context.getString(
+                        R.string.cloud_camera_summary_format,
+                        Formatters.deviceName(selectedDevice),
+                        Formatters.deviceModel(selectedDevice),
+                        days,
+                    )
                 } else "",
                 12.5f,
                 R.color.text_tertiary,
@@ -299,7 +303,7 @@ class CloudFragment : Fragment() {
 
         if (loading) {
             val loadingCard = context.card(12)
-            loadingCard.addView(context.loadingView("Caricamento registrazioni cloud..."))
+            loadingCard.addView(context.loadingView(context.getString(R.string.cloud_loading)))
             content.add(loadingCard, top = 4)
             return
         }
@@ -316,10 +320,9 @@ class CloudFragment : Fragment() {
             emptyCard.addView(
                 context.emptyState(
                     R.drawable.ic_cloud,
-                    "Nessuna registrazione cloud",
-                    "Non ci sono registrazioni cloud negli ultimi $days giorni per questa telecamera. " +
-                        "Il piano potrebbe non includere lo spazio cloud oppure non ci sono eventi registrati.",
-                    "Ricarica",
+                    context.getString(R.string.cloud_empty_title),
+                    context.getString(R.string.cloud_empty_message, days),
+                    context.getString(R.string.action_reload),
                 ) { loadClips(force = true) },
             )
             content.add(emptyCard, top = 4)
@@ -362,16 +365,16 @@ class CloudFragment : Fragment() {
             body.add(
                 context.txt(
                     if (durationSeconds > 0) {
-                        "Durata ${Formatters.formatDuration(durationSeconds)}"
+                        context.getString(R.string.cloud_duration_format, Formatters.formatDuration(durationSeconds))
                     } else {
-                        "Durata non indicata"
+                        context.getString(R.string.cloud_duration_unknown)
                     },
                     12.5f,
                     R.color.text_secondary,
                 ),
                 top = 3,
             )
-            val play = context.button("Riproduci", primary = true)
+            val play = context.button(context.getString(R.string.action_play), primary = true)
             play.isEnabled = clip.videoUrl.isNotBlank()
             play.setOnClickListener {
                 startActivity(
@@ -379,9 +382,12 @@ class CloudFragment : Fragment() {
                         context = context,
                         url = clip.videoUrl,
                         key = "",
-                        title = "${Formatters.deviceName(selectedDevice)} • ${Formatters.cloudClipTypeLabel(clip.type)}",
-                        meta = "${Formatters.fullDate(dateValue)} • Durata " +
+                        title = context.getString(R.string.cloud_player_title_format, Formatters.deviceName(selectedDevice), Formatters.cloudClipTypeLabel(clip.type)),
+                        meta = context.getString(
+                            R.string.cloud_clip_meta_format,
+                            Formatters.fullDate(dateValue),
                             Formatters.formatDuration(durationSeconds),
+                        ),
                     ),
                 )
             }

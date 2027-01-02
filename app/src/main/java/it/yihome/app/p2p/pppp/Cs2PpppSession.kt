@@ -1,5 +1,7 @@
 package it.yihome.app.p2p.pppp
 
+import it.yihome.app.core.AppStrings
+import it.yihome.app.R
 import android.util.Log
 import java.io.Closeable
 import java.io.IOException
@@ -100,7 +102,7 @@ class Cs2PpppSession(
                     result = try {
                         openDirect(sock, wan, directTimeoutMs) to false
                     } catch (error: Exception) {
-                        throw IOException("Connessione PPPP non riuscita (relay e diretto): ${error.message}")
+                        throw IOException(AppStrings.get(R.string.pppp_connect_failed_relay_direct, error.message.orEmpty()))
                     }
                 }
             } else {
@@ -114,7 +116,7 @@ class Cs2PpppSession(
                     result = try {
                         openRelay(sock, wan, relayTimeoutMs) to true
                     } catch (error: Exception) {
-                        throw IOException("Connessione PPPP non riuscita (diretto e relay): ${error.message}")
+                        throw IOException(AppStrings.get(R.string.pppp_connect_failed_direct_relay, error.message.orEmpty()))
                     }
                 }
             }
@@ -129,7 +131,7 @@ class Cs2PpppSession(
             }
         } catch (error: Throwable) {
             closeInternal(-3014)
-            throw if (error is IOException) error else IOException(error.message ?: "Errore PPPP")
+            throw if (error is IOException) error else IOException(error.message ?: AppStrings.get(R.string.pppp_error))
         }
     }
 
@@ -152,7 +154,7 @@ class Cs2PpppSession(
             }
             false
         }
-        return wan ?: throw IOException("Nessuna risposta HELLO_ACK dai server directory")
+        return wan ?: throw IOException(AppStrings.get(R.string.pppp_no_hello_ack))
     }
 
     private fun sendP2pReq(sock: DatagramSocket, wan: InetSocketAddress) {
@@ -188,7 +190,7 @@ class Cs2PpppSession(
             when (data[1].toInt() and 0xFF) {
                 PpppProtocol.MSG_P2P_REQ_ACK -> {
                     if (data.size >= 5 && (data[4].toInt() and 0xFF) != 0) {
-                        throw IOException("Directory P2P: risultato 0x${"%02x".format(data[4].toInt() and 0xFF)}")
+                        throw IOException(AppStrings.get(R.string.pppp_directory_result, "%02x".format(data[4].toInt() and 0xFF)))
                     }
                     false
                 }
@@ -210,7 +212,7 @@ class Cs2PpppSession(
                 else -> false
             }
         }
-        return peerAddress ?: throw IOException("Timeout connessione diretta PPPP")
+        return peerAddress ?: throw IOException(AppStrings.get(R.string.pppp_direct_timeout))
     }
 
     private fun sendPunches(sock: DatagramSocket, targets: Collection<InetSocketAddress>) {
@@ -292,9 +294,9 @@ class Cs2PpppSession(
             false
         }
         Log.d(TAG, "Relay disponibili: ${relays.map { "${it.address.hostAddress}:${it.port}" }}")
-        if (relays.isEmpty()) throw IOException("Nessun relay PPPP restituito dai server directory")
+        if (relays.isEmpty()) throw IOException(AppStrings.get(R.string.pppp_no_relays))
 
-        var lastError: String = "nessun relay"
+        var lastError: String = AppStrings.get(R.string.pppp_no_relay_fallback)
         for (relay in relays) {
             if (nowMs() >= overallDeadline) break
             try {
@@ -304,7 +306,7 @@ class Cs2PpppSession(
                 Log.w(TAG, "Relay fallito: $lastError")
             }
         }
-        throw IOException("Relay PPPP non disponibile ($lastError)")
+        throw IOException(AppStrings.get(R.string.pppp_relay_unavailable, lastError))
     }
 
     private fun tryOneRelay(
@@ -328,7 +330,7 @@ class Cs2PpppSession(
                 false
             }
         }
-        if (!helloAck) throw IOException("RLY_HELLO senza risposta")
+        if (!helloAck) throw IOException(AppStrings.get(R.string.pppp_rly_hello_no_response))
 
         val nonce = PpppProtocol.makeRelayNonce()
         val signedText = nonce + ":".toByteArray(Charsets.US_ASCII) + did.toByteArray(Charsets.US_ASCII)
@@ -337,7 +339,7 @@ class Cs2PpppSession(
         System.arraycopy(uid, 0, body, 0, uid.size)
         System.arraycopy(nonce, 0, body, uid.size, nonce.size)
         System.arraycopy(signature, 0, body, uid.size + nonce.size, signature.size)
-        if (body.size != 84) throw IOException("Body RlyPort_EX non valido")
+        if (body.size != 84) throw IOException(AppStrings.get(R.string.pppp_rly_port_body_invalid))
         sendPacket(sock, PpppProtocol.packet(PpppProtocol.MSG_RLY_PORT_EX, body), relay)
 
         var magic: ByteArray? = null
@@ -355,7 +357,7 @@ class Cs2PpppSession(
                 false
             }
         }
-        val magicBytes = magic ?: throw IOException("RLY_PORT_ACK non ricevuto")
+        val magicBytes = magic ?: throw IOException(AppStrings.get(R.string.pppp_rly_port_ack_missing))
         Log.d(TAG, "RLY_PORT_ACK relay=${relayIp.hostAddress}:$relayPort magic=${magicBytes.joinToString("") { "%02x".format(it.toInt() and 0xFF) }} aport=$allocatedPort")
 
         fun rlyReq(port: Int): ByteArray {
@@ -390,7 +392,7 @@ class Cs2PpppSession(
             }
         }
         if (earlyPeer != null) return earlyPeer!!
-        if (!requestAck) throw IOException("RLY_REQ senza ACK")
+        if (!requestAck) throw IOException(AppStrings.get(R.string.pppp_rly_req_no_ack))
 
         var peerAddress: InetSocketAddress? = null
         var lastKnock = 0L
@@ -403,7 +405,7 @@ class Cs2PpppSession(
 
         while (peerAddress == null) {
             val now = nowMs()
-            if (now >= overallDeadline) throw IOException("Timeout RLY_RDY dal relay")
+            if (now >= overallDeadline) throw IOException(AppStrings.get(R.string.pppp_rly_rdy_timeout))
             if (now - lastKnock > 250L) {
                 sendPacket(sock, knockPacket, relay)
                 if (relayAlloc != null) sendPacket(sock, knockPacket, relayAlloc)

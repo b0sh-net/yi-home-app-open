@@ -12,7 +12,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -27,7 +26,7 @@ import it.yihome.app.p2p.P2pService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class CameraDetailActivity : AppCompatActivity() {
+class CameraDetailActivity : BaseActivity() {
     private lateinit var root: FrameLayout
     private var uid: String = ""
     private var sdEvents: List<SdEvent> = emptyList()
@@ -85,12 +84,12 @@ class CameraDetailActivity : AppCompatActivity() {
 
         // Barra superiore
         val topBar = hbox(android.view.Gravity.CENTER)
-        val back = iconButton(R.drawable.ic_arrow_back, "Indietro")
+        val back = iconButton(R.drawable.ic_arrow_back, getString(R.string.action_back))
         back.setOnClickListener { finish() }
         topBar.addView(back)
         val titleBox = vbox()
         val title = txt(
-            if (device != null) Formatters.deviceName(device) else "Dettaglio telecamera",
+            if (device != null) Formatters.deviceName(device) else getString(R.string.title_camera_detail),
             20f,
             R.color.text_primary,
             bold = true,
@@ -99,14 +98,14 @@ class CameraDetailActivity : AppCompatActivity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         titleBox.addView(title)
-        titleBox.addView(txt("Dettaglio telecamera", 12.5f, R.color.text_secondary))
+        titleBox.addView(txt(getString(R.string.title_camera_detail), 12.5f, R.color.text_secondary))
         topBar.addView(
             titleBox,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(4)
             },
         )
-        val refresh = iconButton(R.drawable.ic_refresh, "Aggiorna")
+        val refresh = iconButton(R.drawable.ic_refresh, getString(R.string.action_refresh))
         refresh.setOnClickListener { refreshAll() }
         topBar.addView(refresh)
         content.addView(topBar)
@@ -114,13 +113,13 @@ class CameraDetailActivity : AppCompatActivity() {
         if (device == null) {
             if (devicesState.loading) {
                 val loadingCard = card(14)
-                loadingCard.addView(loadingView("Caricamento telecamera..."))
+                loadingCard.addView(loadingView(getString(R.string.loading_camera)))
                 content.add(loadingCard, top = 16)
             } else {
                 content.add(
                     errorCard(
                         devicesState.error.ifBlank {
-                            "Telecamera non trovata. Potrebbe essere stata rimossa dall'account."
+                            getString(R.string.camera_not_found)
                         },
                     ) { refreshAll() },
                     top = 16,
@@ -160,7 +159,7 @@ class CameraDetailActivity : AppCompatActivity() {
             photo.loadMedia(previewPic, previewAlert?.picPwd, maxSize = 900, scope = lifecycleScope)
         }
         val onlineBadge = badge(
-            if (device.online) "● Online" else "● Offline",
+            getString(if (device.online) R.string.status_online_dot else R.string.status_offline_dot),
             color(if (device.online) R.color.success_bg else R.color.surface_variant),
             color(if (device.online) R.color.success else R.color.offline),
         )
@@ -186,14 +185,14 @@ class CameraDetailActivity : AppCompatActivity() {
             liveBody.add(txt(wifiBattery, 12.5f, R.color.text_secondary), top = 2)
         }
 
-        val liveButton = button("Guarda live P2P", primary = true)
+        val liveButton = button(getString(R.string.action_live_p2p), primary = true)
         liveButton.setOnClickListener {
             startActivity(PlayerActivity.intentLive(this, device.uid, deviceName))
         }
         liveBody.add(liveButton, top = 14)
         liveBody.add(
             txt(
-                "Il flusso video viaggia direttamente tra telefono e telecamera. La sessione viene chiusa uscendo dal player.",
+                getString(R.string.camera_live_note),
                 12f,
                 R.color.text_tertiary,
             ),
@@ -205,30 +204,30 @@ class CameraDetailActivity : AppCompatActivity() {
         // Informazioni
         val infoCard = card(16, 18)
         val infoBody = vbox()
-        infoBody.add(sectionTitle("Informazioni telecamera"))
+        infoBody.add(sectionTitle(getString(R.string.camera_info_title)))
         infoBody.add(dividerLine(), top = 8, bottom = 4)
-        infoBody.add(infoRow("Modello", Formatters.deviceModel(device)))
-        infoBody.add(infoRow("Stato", if (device.online) "Online" else "Offline"))
-        infoBody.add(infoRow("Wi-Fi", Formatters.deviceWifi(device).ifBlank { "—" }))
-        infoBody.add(infoRow("Batteria", Formatters.deviceBattery(device).ifBlank { "—" }))
-        infoBody.add(infoRow("Firmware", device.currentVersion.ifBlank { "—" }))
+        infoBody.add(infoRow(getString(R.string.camera_info_model), Formatters.deviceModel(device)))
+        infoBody.add(infoRow(getString(R.string.camera_info_status), getString(if (device.online) R.string.status_online else R.string.status_offline)))
+        infoBody.add(infoRow(getString(R.string.camera_info_wifi), Formatters.deviceWifi(device).ifBlank { getString(R.string.value_none) }))
+        infoBody.add(infoRow(getString(R.string.camera_info_battery), Formatters.deviceBattery(device).ifBlank { getString(R.string.value_none) }))
+        infoBody.add(infoRow(getString(R.string.camera_info_firmware), device.currentVersion.ifBlank { getString(R.string.value_none) }))
         infoBody.add(
             infoRow(
-                "Ultimo accesso",
-                if (device.lastAccessTime > 0L) Formatters.fullDate(device.lastAccessTime) else "—",
+                getString(R.string.camera_info_last_access),
+                if (device.lastAccessTime > 0L) Formatters.fullDate(device.lastAccessTime) else getString(R.string.value_none),
             ),
         )
-        infoBody.add(infoRow("Proprietà", Formatters.sharedLabel(device)))
+        infoBody.add(infoRow(getString(R.string.camera_info_ownership), Formatters.sharedLabel(device)))
         infoBody.add(
             infoRow(
-                "Connessione",
-                if (device.forceRelay) "Relay" else "Diretta (fallback relay)",
+                getString(R.string.camera_info_connection),
+                getString(if (device.forceRelay) R.string.connection_relay else R.string.connection_direct_fallback),
             ),
         )
-        infoBody.add(infoRow("Cifratura", if (device.p2pEncrypt) "Attiva" else "Non attiva"))
-        infoBody.add(infoRow("UID", device.uid))
+        infoBody.add(infoRow(getString(R.string.camera_info_encryption), getString(if (device.p2pEncrypt) R.string.encryption_on else R.string.encryption_off)))
+        infoBody.add(infoRow(getString(R.string.camera_info_uid), device.uid))
         if (device.did.isNotBlank() && device.did != device.uid) {
-            infoBody.add(infoRow("DID", device.did))
+            infoBody.add(infoRow(getString(R.string.camera_info_did), device.did))
         }
         infoCard.addView(infoBody)
         content.add(infoCard, bottom = 12)
@@ -238,12 +237,12 @@ class CameraDetailActivity : AppCompatActivity() {
         val sdBody = vbox()
         val sdHeader = hbox()
         sdHeader.addView(
-            sectionTitle("Registrazioni scheda SD"),
+            sectionTitle(getString(R.string.camera_sd_title)),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         sdHeader.addView(
             badge(
-                "Ultimi 7 giorni",
+                getString(R.string.sd_last_7_days),
                 color(R.color.surface_variant),
                 color(R.color.text_secondary),
             ),
@@ -251,7 +250,7 @@ class CameraDetailActivity : AppCompatActivity() {
         sdBody.addView(sdHeader)
         sdBody.add(
             txt(
-                "L'elenco e la riproduzione usano la connessione P2P diretta alla telecamera.",
+                getString(R.string.camera_sd_note),
                 12.5f,
                 R.color.text_secondary,
             ),
@@ -259,27 +258,27 @@ class CameraDetailActivity : AppCompatActivity() {
         )
 
         if (sdLoading) {
-            sdBody.add(loadingView("Lettura elenco dalla telecamera..."), top = 10)
+            sdBody.add(loadingView(getString(R.string.sd_loading)), top = 10)
         } else if (sdError.isNotBlank()) {
             sdBody.add(txt(sdError, 13f, R.color.error), top = 10)
-            val retrySd = button("Riprova", primary = false)
+            val retrySd = button(getString(R.string.action_retry), primary = false)
             retrySd.setOnClickListener { loadSd() }
             sdBody.add(retrySd, width = LinearLayout.LayoutParams.WRAP_CONTENT, top = 8)
         } else if (!sdLoaded) {
-            val loadButton = button("Carica registrazioni SD", primary = false)
+            val loadButton = button(getString(R.string.action_load_sd), primary = false)
             loadButton.setOnClickListener { loadSd() }
             sdBody.add(loadButton, top = 12)
         } else {
             val summaryRow = hbox()
             summaryRow.addView(
                 badge(
-                    "${sdEvents.size} clip",
+                    getString(R.string.sd_clip_count_format, sdEvents.size),
                     color(R.color.brand_secondary_light),
                     color(R.color.brand_secondary),
                 ),
             )
             summaryRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-            val reload = button("Ricarica", primary = false).apply {
+            val reload = button(getString(R.string.action_reload), primary = false).apply {
                 textSize = 12.5f
                 minimumHeight = dp(36)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -290,7 +289,7 @@ class CameraDetailActivity : AppCompatActivity() {
 
             if (sdEvents.isEmpty()) {
                 sdBody.add(
-                    txt("Nessuna registrazione trovata negli ultimi 7 giorni.", 13f, R.color.text_secondary),
+                    txt(getString(R.string.sd_empty_message), 13f, R.color.text_secondary),
                     top = 10,
                 )
             } else {
@@ -302,14 +301,14 @@ class CameraDetailActivity : AppCompatActivity() {
                     )
                     textCol.add(
                         txt(
-                            "Durata ${Formatters.formatDuration(event.duration.toLong())}",
+                            getString(R.string.cloud_duration_format, Formatters.formatDuration(event.duration.toLong())),
                             12f,
                             R.color.text_secondary,
                         ),
                         top = 2,
                     )
                     row.addView(textCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    val play = iconButton(R.drawable.ic_play_arrow, "Riproduci registrazione", R.color.brand_primary)
+                    val play = iconButton(R.drawable.ic_play_arrow, getString(R.string.desc_play_recording), R.color.brand_primary)
                     play.setOnClickListener {
                         startActivity(
                             PlayerActivity.intentSd(
@@ -335,10 +334,10 @@ class CameraDetailActivity : AppCompatActivity() {
         // Eventi recenti della telecamera
         val eventsHeader = hbox()
         eventsHeader.addView(
-            sectionTitle("Ultimi eventi"),
+            sectionTitle(getString(R.string.camera_recent_events)),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
-        val allEvents = txt("Tutti gli eventi", 13f, R.color.brand_primary, bold = true).apply {
+        val allEvents = txt(getString(R.string.camera_all_events), 13f, R.color.brand_primary, bold = true).apply {
             isClickable = true
             background = rippleDrawable(true)
             setPadding(dp(8), dp(6), dp(4), dp(6))
@@ -356,12 +355,12 @@ class CameraDetailActivity : AppCompatActivity() {
             )
         } else if (alertsState.loading && alertsState.alerts.isEmpty()) {
             val loadingCard = card(12)
-            loadingCard.addView(loadingView("Caricamento eventi..."))
+            loadingCard.addView(loadingView(getString(R.string.loading_events)))
             content.add(loadingCard, bottom = 10)
         } else if (deviceAlerts.isEmpty()) {
             val emptyCard = card(8)
             emptyCard.addView(
-                txt("Nessun evento recente per questa telecamera.", 13f, R.color.text_secondary).apply {
+                txt(getString(R.string.camera_no_recent_events), 13f, R.color.text_secondary).apply {
                     setPadding(dp(6), dp(10), dp(6), dp(10))
                 },
             )
@@ -381,19 +380,19 @@ class CameraDetailActivity : AppCompatActivity() {
         // Gestione
         val manageCard = card(16, 18)
         val manageBody = vbox()
-        manageBody.add(sectionTitle("Gestione telecamera"))
+        manageBody.add(sectionTitle(getString(R.string.camera_manage_title)))
         manageBody.add(
             txt(
-                "Rinomina la telecamera o rimuovila dal tuo account. La rimozione non cancella le registrazioni cloud.",
+                getString(R.string.camera_manage_note),
                 12.5f,
                 R.color.text_secondary,
             ),
             top = 4,
         )
         val manageRow = hbox()
-        val rename = button("Rinomina", primary = false)
+        val rename = button(getString(R.string.action_rename), primary = false)
         rename.setOnClickListener { showRenameDialog(device) }
-        val delete = button("Elimina", primary = false).apply {
+        val delete = button(getString(R.string.action_delete), primary = false).apply {
             setTextColor(color(R.color.error))
             strokeColor = ColorStateList.valueOf(color(R.color.error))
         }
@@ -440,17 +439,17 @@ class CameraDetailActivity : AppCompatActivity() {
     private fun showRenameDialog(device: Device) {
         val box = vbox()
         box.setPadding(dp(22), dp(10), dp(22), 0)
-        val nameField = field("Nome telecamera")
+        val nameField = field(getString(R.string.rename_camera_name))
         nameField.setValue(device.name)
-        val messageField = field("Messaggio (opzionale)")
+        val messageField = field(getString(R.string.rename_message_optional))
         messageField.setValue(device.message)
         box.add(nameField)
         box.add(messageField, top = 10)
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Rinomina telecamera")
+            .setTitle(R.string.rename_title)
             .setView(box)
-            .setNegativeButton("Annulla", null)
-            .setPositiveButton("Salva", null)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_save, null)
             .create()
         dialog.setOnShowListener {
             val positive = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
@@ -459,26 +458,26 @@ class CameraDetailActivity : AppCompatActivity() {
                 val newName = nameField.value()
                 val message = messageField.value()
                 if (newName.isBlank()) {
-                    toast("Il nome della telecamera non può essere vuoto.")
+                    toast(getString(R.string.rename_error_name_empty))
                     return@setOnClickListener
                 }
                 dialogBusy = true
                 positive.isEnabled = false
-                positive.text = "Salvataggio..."
+                positive.text = getString(R.string.action_saving)
                 lifecycleScope.launch {
                     try {
                         AppGraph.api.renameDevice(device.uid, newName, message)
                         AppGraph.devices.patch(device.uid) {
                             it.copy(name = newName, message = message)
                         }
-                        toast("Telecamera aggiornata.")
+                        toast(getString(R.string.camera_updated))
                         dialog.dismiss()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
                         toast(error.friendlyMessage())
                         positive.isEnabled = true
-                        positive.text = "Salva"
+                        positive.text = getString(R.string.action_save)
                     } finally {
                         dialogBusy = false
                     }
@@ -490,13 +489,10 @@ class CameraDetailActivity : AppCompatActivity() {
 
     private fun showDeleteDialog(device: Device) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Eliminare la telecamera?")
-            .setMessage(
-                "«${Formatters.deviceName(device)}» verrà rimossa dall'account. " +
-                    "Le registrazioni già salvate nel cloud non saranno eliminate.",
-            )
-            .setNegativeButton("Annulla", null)
-            .setPositiveButton("Elimina") { _, _ -> deleteDevice(device) }
+            .setTitle(R.string.delete_camera_title)
+            .setMessage(getString(R.string.delete_camera_message, Formatters.deviceName(device)))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_delete) { _, _ -> deleteDevice(device) }
             .show()
     }
 
@@ -507,7 +503,7 @@ class CameraDetailActivity : AppCompatActivity() {
             try {
                 AppGraph.api.deleteDevice(device.uid)
                 AppGraph.devices.remove(device.uid)
-                toast("Telecamera rimossa dall'account.")
+                toast(getString(R.string.camera_deleted))
                 finish()
             } catch (cancelled: CancellationException) {
                 throw cancelled

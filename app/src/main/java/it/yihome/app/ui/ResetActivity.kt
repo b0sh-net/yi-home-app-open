@@ -8,7 +8,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
@@ -18,7 +17,7 @@ import it.yihome.app.core.friendlyMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class ResetActivity : AppCompatActivity() {
+class ResetActivity : BaseActivity() {
     private lateinit var root: FrameLayout
     private var step = 1
     private var accountValue = ""
@@ -73,7 +72,7 @@ class ResetActivity : AppCompatActivity() {
         )
 
         val top = hbox()
-        val back = iconButton(R.drawable.ic_arrow_back, "Indietro")
+        val back = iconButton(R.drawable.ic_arrow_back, getString(R.string.action_back))
         back.setOnClickListener {
             if (busy) return@setOnClickListener
             if (step == 2) {
@@ -83,7 +82,7 @@ class ResetActivity : AppCompatActivity() {
         }
         top.addView(back)
         top.addView(
-            txt("Recupera password", 22f, R.color.text_primary, bold = true),
+            txt(getString(R.string.reset_title), 22f, R.color.text_primary, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(6)
             },
@@ -91,11 +90,7 @@ class ResetActivity : AppCompatActivity() {
         page.addView(top)
         page.addView(
             txt(
-                if (step == 1) {
-                    "Inserisci l'email o il numero associato all'account: ti invieremo un codice di verifica."
-                } else {
-                    "Inserisci il codice ricevuto e scegli una nuova password."
-                },
+                getString(if (step == 1) R.string.reset_subtitle_step1 else R.string.reset_subtitle_step2),
                 13.5f,
                 R.color.text_secondary,
             ),
@@ -116,17 +111,17 @@ class ResetActivity : AppCompatActivity() {
 
         val button: MaterialButton
         if (step == 1) {
-            val accountField = field("Email o numero di telefono")
+            val accountField = field(getString(R.string.hint_account))
             accountField.setValue(accountValue)
             body.add(accountField, top = 2)
             body.add(localError, top = 10)
             body.add(localProgress, top = 10)
-            button = button("Invia codice", primary = true)
+            button = button(getString(R.string.action_send_code), primary = true)
             button.setOnClickListener {
                 if (busy) return@setOnClickListener
                 val account = accountField.value()
                 if (account.isBlank()) {
-                    showError("Inserisci l'email o il numero associato all'account.")
+                    showError(getString(R.string.reset_error_account))
                     return@setOnClickListener
                 }
                 hideKeyboard()
@@ -148,38 +143,38 @@ class ResetActivity : AppCompatActivity() {
         } else {
             val accountRow = hbox()
             accountRow.addView(
-                txt("Account", 12.5f, R.color.text_secondary),
+                txt(getString(R.string.title_account), 12.5f, R.color.text_secondary),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )
             accountRow.addView(txt(accountValue, 13f, R.color.text_primary, bold = true))
             body.add(accountRow, top = 2)
 
-            val codeField = field("Codice di verifica")
+            val codeField = field(getString(R.string.hint_code))
             body.add(codeField, top = 12)
-            val newPasswordField = field("Nuova password (almeno 6 caratteri)", password = true)
+            val newPasswordField = field(getString(R.string.hint_new_password_min), password = true)
             body.add(newPasswordField, top = 10)
-            val confirmField = field("Conferma nuova password", password = true)
+            val confirmField = field(getString(R.string.hint_confirm_new_password), password = true)
             body.add(confirmField, top = 10)
             body.add(localError, top = 10)
             body.add(localSuccess, top = 10)
             body.add(localProgress, top = 10)
 
-            button = button("Reimposta password", primary = true)
+            button = button(getString(R.string.action_reset_password), primary = true)
             button.setOnClickListener {
                 if (busy) return@setOnClickListener
                 val code = codeField.value()
                 val password = newPasswordField.edit().text?.toString().orEmpty()
                 val confirm = confirmField.edit().text?.toString().orEmpty()
                 if (code.isBlank()) {
-                    showError("Inserisci il codice di verifica ricevuto.")
+                    showError(getString(R.string.reset_error_code))
                     return@setOnClickListener
                 }
                 if (password.length < 6) {
-                    showError("Usa una nuova password di almeno 6 caratteri.")
+                    showError(getString(R.string.reset_error_password_short))
                     return@setOnClickListener
                 }
                 if (password != confirm) {
-                    showError("Le due nuove password non coincidono.")
+                    showError(getString(R.string.reset_error_mismatch))
                     return@setOnClickListener
                 }
                 hideKeyboard()
@@ -189,7 +184,7 @@ class ResetActivity : AppCompatActivity() {
                     try {
                         AppGraph.api.resetPassword(accountValue, code, password)
                         localProgress.visibility = View.GONE
-                        localSuccess.text = "Password aggiornata. Ora puoi accedere."
+                        localSuccess.text = getString(R.string.reset_success)
                         localSuccess.visibility = View.VISIBLE
                         delay(1500)
                         finish()
@@ -201,7 +196,7 @@ class ResetActivity : AppCompatActivity() {
             }
             body.add(button, top = 14)
 
-            val changeAccount = button("Cambia account", primary = false)
+            val changeAccount = button(getString(R.string.action_change_account), primary = false)
             changeAccount.setOnClickListener {
                 if (busy) return@setOnClickListener
                 step = 1
@@ -234,7 +229,7 @@ class ResetActivity : AppCompatActivity() {
                 }
                 return null
             }
-            findText(progress)?.text = if (step == 1) "Invio del codice..." else "Aggiornamento password..."
+            findText(progress)?.text = getString(if (step == 1) R.string.reset_progress_send else R.string.reset_progress_update)
             progress.visibility = if (value) View.VISIBLE else View.GONE
         }
     }

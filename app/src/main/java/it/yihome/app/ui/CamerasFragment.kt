@@ -54,17 +54,17 @@ class CamerasFragment : Fragment() {
 
         val header = context.hbox(android.view.Gravity.CENTER)
         val titleBox = context.vbox()
-        titleBox.add(context.txt("Telecamere", 23f, R.color.text_primary, bold = true))
+        titleBox.add(context.txt(context.getString(R.string.title_cameras), 23f, R.color.text_primary, bold = true))
         titleBox.add(
             context.txt(
-                "Le telecamere associate a questo account.",
+                context.getString(R.string.cameras_subtitle),
                 13.5f,
                 R.color.text_secondary,
             ),
             top = 3,
         )
         header.addView(titleBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val refresh = context.iconButton(R.drawable.ic_refresh, "Aggiorna telecamere")
+        val refresh = context.iconButton(R.drawable.ic_refresh, context.getString(R.string.desc_refresh_cameras))
         refresh.setOnClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 AppGraph.devices.refresh(force = true)
@@ -77,14 +77,14 @@ class CamerasFragment : Fragment() {
         if (state.devices.isNotEmpty()) {
             val row = context.hbox()
             val count = context.badge(
-                "${state.devices.size} telecamere • ${state.devices.count { it.online }} online",
+                context.getString(R.string.cameras_badge_format, state.devices.size, state.devices.count { it.online }),
                 context.color(R.color.brand_primary_light),
                 context.color(R.color.brand_primary_dark),
             )
             row.addView(count)
             if (state.loading) {
                 row.addView(
-                    context.txt("  Aggiornamento...", 12f, R.color.text_secondary),
+                    context.txt("  " + context.getString(R.string.cameras_updating), 12f, R.color.text_secondary),
                 )
             }
             content.add(row, top = 12, bottom = 6)
@@ -101,7 +101,7 @@ class CamerasFragment : Fragment() {
         }
         if (state.loading && state.devices.isEmpty()) {
             val loadingCard = context.card(12)
-            loadingCard.addView(context.loadingView("Caricamento telecamere..."))
+            loadingCard.addView(context.loadingView(context.getString(R.string.loading_cameras)))
             content.add(loadingCard, top = 12)
             return
         }
@@ -111,9 +111,9 @@ class CamerasFragment : Fragment() {
                 emptyCard.addView(
                     context.emptyState(
                         R.drawable.ic_camera,
-                        "Nessuna telecamera",
-                        "Associa le telecamere al tuo account YI Home oppure accetta una condivisione: compariranno qui.",
-                        "Aggiorna",
+                        context.getString(R.string.empty_no_cameras),
+                        context.getString(R.string.cameras_empty_message),
+                        context.getString(R.string.action_refresh),
                     ) {
                         viewLifecycleOwner.lifecycleScope.launch {
                             AppGraph.devices.refresh(force = true)
@@ -127,7 +127,7 @@ class CamerasFragment : Fragment() {
 
         content.add(
             context.txt(
-                "Tocca «Guarda live» per aprire il flusso P2P diretto; «Dettagli» mostra informazioni, registrazioni SD e gestione.",
+                context.getString(R.string.cameras_help),
                 12.5f,
                 R.color.text_tertiary,
             ),

@@ -1,5 +1,7 @@
 package it.yihome.app.p2p
 
+import it.yihome.app.core.AppStrings
+import it.yihome.app.R
 import it.yihome.app.core.CryptoUtils
 import it.yihome.app.core.P2pCameraParams
 import it.yihome.app.core.SdEvent
@@ -59,19 +61,19 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
     }
 
     fun connect() {
-        if (closed.get()) throw P2pException("Sessione P2P già chiusa.")
+        if (closed.get()) throw P2pException(AppStrings.get(R.string.p2p_session_closed))
         if (params.viewPassword.isBlank()) {
-            throw P2pException("Password di visione non disponibile per questa telecamera.")
+            throw P2pException(AppStrings.get(R.string.p2p_view_password_missing))
         }
         try {
             P2pGate.semaphore.acquire()
             gateHeld = true
         } catch (error: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw P2pException("Connessione P2P interrotta.")
+            throw P2pException(AppStrings.get(R.string.p2p_connect_interrupted))
         }
         try {
-            if (closed.get()) throw P2pException("Sessione P2P annullata.")
+            if (closed.get()) throw P2pException(AppStrings.get(R.string.p2p_session_cancelled))
             val session = Cs2PpppSession(
                 did = params.p2pId,
                 initString = params.serverString,
@@ -86,7 +88,7 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
             closed.set(true)
             releaseGate()
             if (error is P2pException) throw error
-            throw P2pException("Connessione P2P non riuscita (${error.message ?: "errore di rete"}).")
+            throw P2pException(AppStrings.get(R.string.p2p_connect_failed_format, error.message ?: AppStrings.get(R.string.p2p_error_network)))
         }
     }
 
@@ -117,9 +119,9 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
     }
 
     fun sendCommand(command: Int, payload: ByteArray) {
-        if (closed.get()) throw P2pException("Sessione P2P chiusa.")
+        if (closed.get()) throw P2pException(AppStrings.get(R.string.p2p_session_closed_simple))
         val session = transport
-        if (session == null) throw P2pException("Sessione P2P non connessa.")
+        if (session == null) throw P2pException(AppStrings.get(R.string.p2p_not_connected))
         synchronized(sendLock) {
             val cmdNum = (commandCounter.incrementAndGet() and 0xFFFF).toInt()
             val auth = makeAuth()
@@ -135,7 +137,7 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
             System.arraycopy(payload, 0, packet, 48, payload.size)
             val written = session.write(0, packet)
             if (written < 0) {
-                throw P2pException("Invio comando TNP non riuscito (codice $written).")
+                throw P2pException(AppStrings.get(R.string.p2p_command_send_failed, written))
             }
         }
     }
@@ -212,7 +214,7 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
                             head.joinToString("") { "%02X".format(it) } +
                             " ver=${head[0].toInt() and 0xFF} io=$ioType size=$size",
                     )
-                    throw P2pException("Flusso TNP non valido (dimensione $size).")
+                    throw P2pException(AppStrings.get(R.string.p2p_invalid_tnp_stream, size))
                 }
                 return
             }
@@ -249,8 +251,8 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
                 }
                 // Sessione chiusa (locale, remota o per timeout): fine del flusso.
                 -3011, -3012, -3013, -3014 ->
-                    throw P2pException("Sessione P2P chiusa dalla telecamera.")
-                else -> throw P2pException("Lettura P2P non riuscita (codice $result).")
+                    throw P2pException(AppStrings.get(R.string.p2p_closed_by_camera))
+                else -> throw P2pException(AppStrings.get(R.string.p2p_read_failed, result))
             }
         }
         return out
@@ -284,7 +286,7 @@ class TnpSession(private val params: P2pCameraParams) : Closeable {
                 System.arraycopy(first, 0, payload, 4, 16)
                 System.arraycopy(second, 0, payload, 20, 16)
             } catch (error: Exception) {
-                throw P2pException("Decrittografia del frame video non riuscita.")
+                throw P2pException(AppStrings.get(R.string.p2p_video_decrypt_failed))
             }
         }
         return VideoFrame(
@@ -367,7 +369,7 @@ object TnpCommands {
         val dateTime = try {
             LocalDateTime.parse(start.trim(), TIME_FORMAT)
         } catch (_: Exception) {
-            throw P2pException("Orario di riproduzione non valido: $start")
+            throw P2pException(AppStrings.get(R.string.p2p_invalid_playback_time, start))
         }
         val payload = ByteArray(12)
         payload[0] = 1

@@ -10,7 +10,6 @@ import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import it.yihome.app.R
 import it.yihome.app.core.AppGraph
@@ -20,7 +19,7 @@ import it.yihome.app.core.Session
 import it.yihome.app.core.friendlyMessage
 import kotlinx.coroutines.launch
 
-class LoginActivity : AppCompatActivity() {
+class LoginActivity : BaseActivity() {
     private lateinit var accountField: com.google.android.material.textfield.TextInputLayout
     private lateinit var passwordField: com.google.android.material.textfield.TextInputLayout
     private lateinit var errorText: android.widget.TextView
@@ -69,7 +68,7 @@ class LoginActivity : AppCompatActivity() {
 
         page.addView(brandMark(64))
         page.addView(
-            txt("YI Home", 28f, R.color.text_primary, bold = true).apply {
+            txt(getString(R.string.app_name), 28f, R.color.text_primary, bold = true).apply {
                 gravity = Gravity.CENTER
             },
             LinearLayout.LayoutParams(
@@ -78,7 +77,7 @@ class LoginActivity : AppCompatActivity() {
             ).apply { topMargin = dp(14) },
         )
         page.addView(
-            txt("Le tue telecamere YI, senza pubblicità.", 14.5f, R.color.text_secondary).apply {
+            txt(getString(R.string.app_tagline), 14.5f, R.color.text_secondary).apply {
                 gravity = Gravity.CENTER
             },
             LinearLayout.LayoutParams(
@@ -89,14 +88,14 @@ class LoginActivity : AppCompatActivity() {
 
         val card = card(20, 20)
         val body = vbox()
-        body.add(txt("Accedi", 21f, R.color.text_primary, bold = true))
-        body.add(txt("Usa lo stesso account dell'app YI Home.", 13.5f, R.color.text_secondary), top = 4)
+        body.add(txt(getString(R.string.login_title), 21f, R.color.text_primary, bold = true))
+        body.add(txt(getString(R.string.login_subtitle), 13.5f, R.color.text_secondary), top = 4)
 
-        body.add(txt("Paese / regione del server", 12.5f, R.color.text_secondary), top = 18)
+        body.add(txt(getString(R.string.hint_country), 12.5f, R.color.text_secondary), top = 18)
         val countries = Regions.countries
         val currentCountry = AppGraph.store.currentCountry
         val selectedIndex = countries.indexOfFirst { it.country == currentCountry.country }.coerceAtLeast(0)
-        val labels = countries.map { "${it.countryName} (${it.dialCode}) • ${Constants.regionLabel(it.server)}" }
+        val labels = countries.map { getString(R.string.country_spinner_format, it.countryName, it.dialCode, Constants.regionLabel(it.server)) }
         countrySpinner = spinner(labels, selectedIndex)
         countrySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
@@ -112,28 +111,28 @@ class LoginActivity : AppCompatActivity() {
         }
         body.add(countrySpinner, top = 6)
 
-        accountField = field("Email o numero di telefono")
+        accountField = field(getString(R.string.hint_account))
         body.add(accountField, top = 14)
-        passwordField = field("Password", password = true)
+        passwordField = field(getString(R.string.hint_password), password = true)
         body.add(passwordField, top = 10)
 
         errorText = txt("", 13f, R.color.error).apply { visibility = View.GONE }
         body.add(errorText, top = 10)
 
-        progressRow = loadingView("Accesso in corso...").apply { visibility = View.GONE }
+        progressRow = loadingView(getString(R.string.login_progress)).apply { visibility = View.GONE }
         body.add(progressRow, top = 10)
 
-        loginButton = button("Accedi", primary = true)
+        loginButton = button(getString(R.string.action_login), primary = true)
         loginButton.setOnClickListener { submit() }
         body.add(loginButton, top = 16)
 
-        val registerButton = button("Crea un account", primary = false)
+        val registerButton = button(getString(R.string.action_register), primary = false)
         registerButton.setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
         }
         body.add(registerButton, top = 10)
 
-        val forgot = txt("Password dimenticata?", 13.5f, R.color.brand_primary, bold = true).apply {
+        val forgot = txt(getString(R.string.action_forgot), 13.5f, R.color.brand_primary, bold = true).apply {
             gravity = Gravity.CENTER
             isClickable = true
             setPadding(dp(8), dp(12), dp(8), dp(8))
@@ -151,7 +150,7 @@ class LoginActivity : AppCompatActivity() {
             ).apply { topMargin = dp(24) },
         )
         page.addView(
-            txt("I dati di accesso restano sul dispositivo e vengono inviati solo al cloud YI.", 12f, R.color.text_tertiary).apply {
+            txt(getString(R.string.login_privacy_note), 12f, R.color.text_tertiary).apply {
                 gravity = Gravity.CENTER
                 setLineSpacing(0f, 1.2f)
             },
@@ -168,11 +167,11 @@ class LoginActivity : AppCompatActivity() {
         val account = accountField.value()
         val password = passwordField.edit().text?.toString().orEmpty()
         if (account.isBlank()) {
-            showError("Inserisci l'email o il numero di telefono.")
+            showError(getString(R.string.login_error_account_required))
             return
         }
         if (password.isBlank()) {
-            showError("Inserisci la password.")
+            showError(getString(R.string.login_error_password_required))
             return
         }
         hideKeyboard()

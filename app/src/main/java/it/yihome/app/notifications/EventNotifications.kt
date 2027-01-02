@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import it.yihome.app.R
 import it.yihome.app.core.AlertItem
 import it.yihome.app.core.AppGraph
+import it.yihome.app.core.AppStrings
 import it.yihome.app.core.Formatters
 import it.yihome.app.ui.MainActivity
 import kotlinx.coroutines.CancellationException
@@ -46,7 +47,6 @@ object EventNotifications {
     private const val KEY_PERMISSION_ASKED = "permission_asked"
 
     private const val CHANNEL_ID = "yi_events"
-    private const val CHANNEL_NAME = "Eventi telecamere"
     private const val NOTIFICATION_ID = 1001
     private const val LOOKBACK_SECONDS = 48L * 3600L
     private const val MAX_ALERTS = 100
@@ -77,10 +77,10 @@ object EventNotifications {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            AppStrings.get(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Nuovi eventi rilevati dalle telecamere YI"
+            description = AppStrings.get(R.string.notification_channel_description)
             enableVibration(true)
             setShowBadge(true)
         }
@@ -167,8 +167,9 @@ object EventNotifications {
         ensureChannel(context)
         val sorted = alerts.sortedByDescending { it.time }
         val lines = sorted.map { alert ->
-            val camera = deviceNames[alert.uid]?.takeIf { it.isNotBlank() } ?: "Telecamera"
-            "$camera: ${Formatters.alertLabel(alert)}"
+            val camera = deviceNames[alert.uid]?.takeIf { it.isNotBlank() }
+                ?: AppStrings.get(R.string.notification_camera_fallback)
+            AppStrings.get(R.string.notification_line_format, camera, Formatters.alertLabel(alert))
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
@@ -187,13 +188,13 @@ object EventNotifications {
                 .setContentText(lines.first())
                 .setStyle(NotificationCompat.BigTextStyle().bigText(lines.first()))
         } else {
-            val title = "${sorted.size} nuovi eventi"
+            val title = AppStrings.get(R.string.notification_multi_title, sorted.size)
             val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
             lines.take(6).forEach { inbox.addLine(it) }
-            if (lines.size > 6) inbox.setSummaryText("+${lines.size - 6} altri eventi")
+            if (lines.size > 6) inbox.setSummaryText(AppStrings.get(R.string.notification_multi_summary, lines.size - 6))
             builder
                 .setContentTitle(title)
-                .setContentText("${lines.first()} e altri ${sorted.size - 1}")
+                .setContentText(AppStrings.get(R.string.notification_multi_body, lines.first(), sorted.size - 1))
                 .setStyle(inbox)
         }
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())

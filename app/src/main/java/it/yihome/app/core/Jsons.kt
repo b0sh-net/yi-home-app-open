@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.floor
@@ -86,7 +87,7 @@ object Normalizers {
         return Device(
             uid = uid,
             did = Jsons.asString(raw.opt("did")).ifBlank { uid },
-            name = Jsons.asString(raw.opt("name")).ifBlank { "YI Camera" },
+            name = Jsons.asString(raw.opt("name")).ifBlank { AppStrings.get(R.string.default_camera_name) },
             message = Jsons.asString(raw.opt("message")),
             model = Jsons.asString(raw.opt("model")),
             serverModel = Jsons.asString(raw.opt("model")),
@@ -147,7 +148,7 @@ object Normalizers {
             videoPwd = Jsons.asString(raw.opt("video_pwd")),
             category = Jsons.asLong(raw.opt("category")).toInt(),
             name = Jsons.asString(raw.opt("name")).ifBlank { Jsons.asString(raw.opt("content")) }
-                .ifBlank { "Movimento rilevato" },
+                .ifBlank { AppStrings.get(R.string.alert_motion) },
             message = Jsons.asString(raw.opt("message")),
             fileType = Jsons.asString(raw.opt("file_type")),
             eventDesc = Jsons.asString(raw.opt("event_desc")),

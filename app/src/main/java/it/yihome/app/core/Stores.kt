@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,10 +8,10 @@ import kotlinx.coroutines.flow.update
 
 /** Messaggio leggibile per gli errori di API, media e P2P. */
 fun Throwable.friendlyMessage(): String = when (this) {
-    is ApiException -> message ?: "Errore del servizio YI."
-    is MediaException -> message ?: "Impossibile caricare il media."
-    is it.yihome.app.p2p.P2pException -> message ?: "Errore della connessione P2P."
-    else -> message?.takeIf { it.isNotBlank() } ?: "Si è verificato un errore. Riprova."
+    is ApiException -> message ?: AppStrings.get(R.string.error_yi_service)
+    is MediaException -> message ?: AppStrings.get(R.string.error_media_load)
+    is it.yihome.app.p2p.P2pException -> message ?: AppStrings.get(R.string.error_p2p_connection)
+    else -> message?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.error_generic)
 }
 
 data class DevicesState(

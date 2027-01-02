@@ -66,7 +66,7 @@ fun Context.deviceCard(
     val statusRow = hbox()
     val onlineColor = if (device.online) R.color.online else R.color.offline
     statusRow.addView(txt("●", 11f, onlineColor).apply { setPadding(0, 0, dp(5), 0) })
-    statusRow.addView(txt(if (device.online) "Online" else "Offline", 12f, onlineColor, bold = true))
+    statusRow.addView(txt(getString(if (device.online) R.string.status_online else R.string.status_offline), 12f, onlineColor, bold = true))
     info.add(statusRow, top = 4)
 
     val ownership = if (device.isShare) Formatters.sharedLabel(device) else Formatters.deviceModel(device)
@@ -96,9 +96,9 @@ fun Context.deviceCard(
     body.add(top)
 
     val actions = hbox()
-    val details = button("Dettagli", primary = false).apply { textSize = 13f; minimumHeight = dp(40) }
+    val details = button(getString(R.string.action_details), primary = false).apply { textSize = 13f; minimumHeight = dp(40) }
     details.setOnClickListener { onOpen() }
-    val live = button("Guarda live", primary = true).apply { textSize = 13f; minimumHeight = dp(40) }
+    val live = button(getString(R.string.action_live), primary = true).apply { textSize = 13f; minimumHeight = dp(40) }
     live.setOnClickListener { onLive() }
     actions.add(details, width = 0, weight = 1f, end = 4)
     actions.add(live, width = 0, weight = 1f, start = 4)
@@ -196,7 +196,7 @@ fun Context.alertCard(
         pic != null -> R.drawable.ic_visibility
         else -> R.drawable.ic_chevron_right
     }
-    val openButton = iconButton(openIcon, "Apri evento", R.color.brand_primary)
+    val openButton = iconButton(openIcon, getString(R.string.desc_open_event), R.color.brand_primary)
     openButton.setOnClickListener { onOpen() }
     row.add(openButton, width = dp(44), height = dp(44), top = 0, start = 4, weight = 0f)
     card.addView(row)
@@ -225,7 +225,7 @@ fun Context.openAlertMedia(alert: AlertItem, cameraName: String) {
 fun Context.openAlertImage(alert: AlertItem, cameraName: String) {
     val pics = alert.picUrls.filter { it.isNotBlank() }
     if (pics.isEmpty()) {
-        toast("Nessun media disponibile per questo evento.")
+        toast(getString(R.string.error_alert_no_media))
         return
     }
     startActivity(

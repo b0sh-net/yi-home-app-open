@@ -1,5 +1,7 @@
 package it.yihome.app.p2p
 
+import it.yihome.app.core.AppStrings
+import it.yihome.app.R
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.view.Surface
@@ -148,7 +150,7 @@ class LiveStreamDecoder(
         } catch (error: Throwable) {
             if (running.get()) {
                 val message = error.message?.takeIf { it.isNotBlank() }
-                    ?: "Decoder video non disponibile su questo dispositivo."
+                    ?: AppStrings.get(R.string.p2p_decoder_unavailable)
                 onError(message)
             }
         } finally {
@@ -211,9 +213,9 @@ class LiveStreamDecoder(
             val inputIndex = codec.dequeueInputBuffer(10_000)
             if (inputIndex >= 0) {
                 val buffer = codec.getInputBuffer(inputIndex)
-                    ?: throw IllegalStateException("Buffer di ingresso del decoder non disponibile.")
+                    ?: throw IllegalStateException(AppStrings.get(R.string.p2p_decoder_input_unavailable))
                 if (frame.data.size > buffer.capacity()) {
-                    throw IllegalStateException("Frame video troppo grande per il decoder.")
+                    throw IllegalStateException(AppStrings.get(R.string.p2p_frame_too_large))
                 }
                 buffer.clear()
                 buffer.put(frame.data)
@@ -226,7 +228,7 @@ class LiveStreamDecoder(
             drainOutputs(codec)
             tries++
             if (tries > 600) {
-                throw IllegalStateException("Decoder video bloccato in ingresso.")
+                throw IllegalStateException(AppStrings.get(R.string.p2p_decoder_stuck))
             }
         }
     }

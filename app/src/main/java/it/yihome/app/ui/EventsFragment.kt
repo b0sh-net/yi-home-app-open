@@ -64,17 +64,17 @@ class EventsFragment : Fragment() {
 
         val header = context.hbox(android.view.Gravity.CENTER)
         val titleBox = context.vbox()
-        titleBox.add(context.txt("Eventi", 23f, R.color.text_primary, bold = true))
+        titleBox.add(context.txt(context.getString(R.string.title_events), 23f, R.color.text_primary, bold = true))
         titleBox.add(
             context.txt(
-                "Movimento, persone, suoni e altri eventi segnalati dal cloud YI.",
+                context.getString(R.string.events_subtitle),
                 13.5f,
                 R.color.text_secondary,
             ),
             top = 3,
         )
         header.addView(titleBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val refresh = context.iconButton(R.drawable.ic_refresh, "Aggiorna eventi")
+        val refresh = context.iconButton(R.drawable.ic_refresh, context.getString(R.string.desc_refresh_events))
         refresh.setOnClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 launch { AppGraph.devices.refresh(force = true) }
@@ -88,8 +88,8 @@ class EventsFragment : Fragment() {
         val filterCard = context.card(14)
         val filterBody = context.vbox()
 
-        filterBody.add(context.txt("Telecamera", 12.5f, R.color.text_secondary))
-        val labels = listOf("Tutte le telecamere") + devices.map { Formatters.deviceName(it) }
+        filterBody.add(context.txt(context.getString(R.string.label_camera), 12.5f, R.color.text_secondary))
+        val labels = listOf(context.getString(R.string.filter_all_cameras)) + devices.map { Formatters.deviceName(it) }
         val selectedIndex = (devices.indexOfFirst { it.uid == selectedUid } + 1).coerceAtLeast(0)
         val deviceSpinner = context.spinner(labels, selectedIndex)
         deviceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -105,17 +105,17 @@ class EventsFragment : Fragment() {
         }
         filterBody.add(deviceSpinner, top = 2)
 
-        filterBody.add(context.txt("Tipo di evento", 12.5f, R.color.text_secondary), top = 12)
+        filterBody.add(context.txt(context.getString(R.string.events_type), 12.5f, R.color.text_secondary), top = 12)
         val chipsScroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
         }
         val chips = context.hbox()
         val types = listOf(
-            "all" to "Tutti",
-            "motion" to "Movimento",
-            "person" to "Persone",
-            "sound" to "Suoni",
-            "other" to "Altro",
+            "all" to context.getString(R.string.filter_all),
+            "motion" to context.getString(R.string.filter_motion),
+            "person" to context.getString(R.string.filter_people),
+            "sound" to context.getString(R.string.filter_sounds),
+            "other" to context.getString(R.string.filter_other),
         )
         types.forEach { (value, label) ->
             val chip = context.button(label, primary = typeFilter == value).apply {
@@ -148,12 +148,12 @@ class EventsFragment : Fragment() {
 
         val daysRow = context.hbox()
         daysRow.addView(
-            context.txt("Periodo", 12.5f, R.color.text_secondary),
+            context.txt(context.getString(R.string.label_period), 12.5f, R.color.text_secondary),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         listOf(7, 30).forEach { days ->
             val active = alertState.days == days
-            val dayButton = context.button("$days giorni", primary = active).apply {
+            val dayButton = context.button(context.getString(R.string.format_days, days), primary = active).apply {
                 textSize = 12.5f
                 minimumHeight = context.dp(36)
                 setPadding(context.dp(10), context.dp(4), context.dp(10), context.dp(4))
@@ -182,7 +182,7 @@ class EventsFragment : Fragment() {
 
         content.add(
             context.badge(
-                "${filtered.size} eventi",
+                context.getString(R.string.format_events_count, filtered.size),
                 context.color(R.color.surface_variant),
                 context.color(R.color.text_secondary),
             ),
@@ -200,7 +200,7 @@ class EventsFragment : Fragment() {
         }
         if (alertState.loading && alertState.alerts.isEmpty()) {
             val loadingCard = context.card(12)
-            loadingCard.addView(context.loadingView("Caricamento eventi..."))
+            loadingCard.addView(context.loadingView(context.getString(R.string.loading_events)))
             content.add(loadingCard, top = 6)
             return
         }
@@ -209,9 +209,9 @@ class EventsFragment : Fragment() {
             emptyCard.addView(
                 context.emptyState(
                     R.drawable.ic_bell,
-                    "Nessun evento in questo periodo",
-                    "Cambia telecamera, tipo di evento o periodo. I nuovi eventi compariranno qui dopo che la telecamera li avrà segnalati al cloud.",
-                    "Aggiorna",
+                    context.getString(R.string.events_empty_title),
+                    context.getString(R.string.events_empty_message),
+                    context.getString(R.string.action_refresh),
                 ) {
                     viewLifecycleOwner.lifecycleScope.launch { AppGraph.alerts.refresh(force = true) }
                 },
@@ -224,9 +224,9 @@ class EventsFragment : Fragment() {
             emptyCard.addView(
                 context.emptyState(
                     R.drawable.ic_bell,
-                    "Nessun evento con questi filtri",
-                    "Prova a cambiare telecamera, tipo di evento o periodo.",
-                    "Azzera filtri",
+                    context.getString(R.string.events_no_filter_title),
+                    context.getString(R.string.events_no_filter_message),
+                    context.getString(R.string.action_clear_filters),
                 ) {
                     selectedUid = ""
                     typeFilter = "all"

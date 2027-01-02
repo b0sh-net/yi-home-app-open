@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import java.util.Locale
 
 object Constants {
@@ -22,10 +23,10 @@ object Constants {
     }
 
     fun regionLabel(region: ServerRegion): String = when (region) {
-        ServerRegion.US -> "Americhe"
-        ServerRegion.EU -> "Europa"
-        ServerRegion.SEA -> "Asia / Pacifico"
-        ServerRegion.CN -> "Cina"
+        ServerRegion.US -> AppStrings.get(R.string.region_americas)
+        ServerRegion.EU -> AppStrings.get(R.string.region_europe)
+        ServerRegion.SEA -> AppStrings.get(R.string.region_asia_pacific)
+        ServerRegion.CN -> AppStrings.get(R.string.region_china)
     }
 
     fun defaultLanguage(): String = Locale.getDefault().toLanguageTag().ifBlank { "it-IT" }

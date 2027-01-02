@@ -20,7 +20,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -54,7 +53,7 @@ import java.util.concurrent.Executors
  *    (ogni seek riapre la sessione sul timestamp scelto);
  *  - `remote`: clip cloud/evento via ExoPlayer (HLS diretto o file decifrato YITAR).
  */
-class PlayerActivity : AppCompatActivity() {
+class PlayerActivity : BaseActivity() {
     private lateinit var root: FrameLayout
     private var surfaceView: AspectSurfaceView? = null
     private var playerView: PlayerView? = null
@@ -141,16 +140,16 @@ class PlayerActivity : AppCompatActivity() {
         buildErrorOverlay()
 
         if (mode == MODE_REMOTE) {
-            titleText.text = titleValue.ifBlank { "Video YI" }
+            titleText.text = titleValue.ifBlank { getString(R.string.player_default_title_remote) }
             metaText.text = metaValue
             metaText.visibility = if (metaValue.isBlank()) View.GONE else View.VISIBLE
         } else if (mode == MODE_SD) {
-            titleText.text = titleValue.ifBlank { "Telecamera YI" }
-            metaText.text = "Registrazione scheda SD"
+            titleText.text = titleValue.ifBlank { getString(R.string.player_default_title_camera) }
+            metaText.text = getString(R.string.player_meta_sd)
             updateSdUi()
         } else {
-            titleText.text = titleValue.ifBlank { "Telecamera YI" }
-            metaText.text = "Live P2P diretta"
+            titleText.text = titleValue.ifBlank { getString(R.string.player_default_title_camera) }
+            metaText.text = getString(R.string.player_meta_live)
         }
     }
 
@@ -200,7 +199,7 @@ class PlayerActivity : AppCompatActivity() {
             setBackgroundColor(Color.argb(150, 0, 0, 0))
             setPadding(dp(6), dp(6), dp(14), dp(6))
         }
-        val back = iconButton(R.drawable.ic_arrow_back, "Indietro", R.color.surface_white)
+        val back = iconButton(R.drawable.ic_arrow_back, getString(R.string.action_back), R.color.surface_white)
         back.setOnClickListener { finish() }
         topBar.addView(back)
 
@@ -323,12 +322,12 @@ class PlayerActivity : AppCompatActivity() {
         }
         errorOverlay.addView(errorText)
         val buttons = hbox(Gravity.CENTER)
-        retryButton = button("Riprova", primary = true).apply {
+        retryButton = button(getString(R.string.action_retry), primary = true).apply {
             textSize = 13.5f
             minimumHeight = dp(40)
             setOnClickListener { onRetryClicked() }
         }
-        closeErrorButton = button("Chiudi", primary = false).apply {
+        closeErrorButton = button(getString(R.string.action_close), primary = false).apply {
             textSize = 13.5f
             minimumHeight = dp(40)
             setTextColor(Color.WHITE)
@@ -380,9 +379,11 @@ class PlayerActivity : AppCompatActivity() {
         bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
-                sdTimeText?.text =
-                    "${Formatters.formatDuration(progress.toLong())} / " +
-                        Formatters.formatDuration(sdDuration.toLong())
+                sdTimeText?.text = getString(
+                    R.string.duration_progress_format,
+                    Formatters.formatDuration(progress.toLong()),
+                    Formatters.formatDuration(sdDuration.toLong()),
+                )
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) {
@@ -403,15 +404,15 @@ class PlayerActivity : AppCompatActivity() {
         panel.addView(bar)
 
         val actions = hbox(Gravity.CENTER)
-        val back15 = darkActionButton("-15 s")
+        val back15 = darkActionButton(getString(R.string.player_seek_back_15))
         back15.setOnClickListener {
             if (streamReady) restartSd((currentSdOffset - 15).coerceAtLeast(0))
         }
-        val restart = darkActionButton("Riavvia")
+        val restart = darkActionButton(getString(R.string.player_sd_restart))
         restart.setOnClickListener {
             if (streamReady) restartSd(0)
         }
-        val forward15 = darkActionButton("+15 s")
+        val forward15 = darkActionButton(getString(R.string.player_seek_forward_15))
         forward15.setOnClickListener {
             if (streamReady) restartSd((currentSdOffset + 15).coerceAtMost(sdDuration))
         }
@@ -469,7 +470,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun showError(message: String) {
         if (isFinishing || isDestroyed) return
         loadingOverlay.visibility = View.GONE
-        errorText.text = message.ifBlank { "Riproduzione non riuscita. Riprova." }
+        errorText.text = message.ifBlank { getString(R.string.player_error_generic) }
         errorOverlay.visibility = View.VISIBLE
         if (mode == MODE_SD) {
             sdControls?.visibility = View.GONE
@@ -488,7 +489,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         hideError()
         if (!foreground || !surfaceReady) {
-            showError("La superficie video non è pronta. Esci e riapri il player.")
+            showError(getString(R.string.player_error_surface))
             return
         }
         streamStarted = true
@@ -503,10 +504,14 @@ class PlayerActivity : AppCompatActivity() {
         remoteJob?.cancel()
         releaseExoOnly()
         if (remoteUrl.isBlank()) {
-            showError("Nessun video da riprodurre.")
+            showError(getString(R.string.player_error_no_video))
             return
         }
-        showLoading(if (remoteKey.isNotBlank()) "Download e decrittografia del video..." else "Preparazione del video...")
+        showLoading(
+            getString(
+                if (remoteKey.isNotBlank()) R.string.player_loading_download_decrypt else R.string.player_loading_prep,
+            ),
+        )
         remoteJob = lifecycleScope.launch {
             try {
                 val uri: Uri = if (remoteKey.isNotBlank()) {
@@ -518,7 +523,7 @@ class PlayerActivity : AppCompatActivity() {
                     Uri.parse(remoteUrl)
                 }
                 if (isDestroyed || isFinishing) return@launch
-                showLoading("Caricamento del video...")
+                showLoading(getString(R.string.player_loading))
                 val player = ExoPlayer.Builder(this@PlayerActivity).build()
                 exoPlayer = player
                 playerView?.player = player
@@ -531,7 +536,7 @@ class PlayerActivity : AppCompatActivity() {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (exoPlayer !== player) return
                         when (playbackState) {
-                            Player.STATE_BUFFERING -> showLoading("Caricamento del video...")
+                            Player.STATE_BUFFERING -> showLoading(getString(R.string.player_loading))
                             Player.STATE_READY, Player.STATE_ENDED -> hideLoading()
                             Player.STATE_IDLE -> Unit
                         }
@@ -542,9 +547,9 @@ class PlayerActivity : AppCompatActivity() {
                         val detail = error.errorCodeName
                         showError(
                             if (detail.isNotBlank()) {
-                                "Riproduzione non riuscita ($detail). Controlla la connessione e riprova."
+                                getString(R.string.player_error_code_format, detail)
                             } else {
-                                "Riproduzione non riuscita. Controlla la connessione e riprova."
+                                getString(R.string.player_error_connection)
                             },
                         )
                     }
@@ -598,11 +603,9 @@ class PlayerActivity : AppCompatActivity() {
             updateSdUi()
         }
         showLoading(
-            if (mode == MODE_SD) {
-                "Connessione P2P e preparazione della registrazione..."
-            } else {
-                "Connessione P2P alla telecamera..."
-            },
+            getString(
+                if (mode == MODE_SD) R.string.player_loading_sd else R.string.player_loading_p2p,
+            ),
         )
         val targetOffset = offset.coerceIn(0, sdDuration)
         val playbackStart = if (mode == MODE_SD) {
@@ -621,7 +624,7 @@ class PlayerActivity : AppCompatActivity() {
                 try {
                     val view = surfaceView
                     if (view == null || !view.holder.surface.isValid) {
-                        throw IllegalStateException("La superficie video non è pronta.")
+                        throw IllegalStateException(getString(R.string.player_error_surface_short))
                     }
                     val cameraParams = runBlocking { AppGraph.api.resolveP2p(uid) }
                     if (myGen != generation) return@execute
@@ -706,7 +709,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (myGen == generation && !isFinishing && !isDestroyed) {
                         val message = (error as? Exception)?.friendlyMessage()
                             ?: error.message?.takeIf { it.isNotBlank() }
-                            ?: "Errore della connessione P2P."
+                            ?: getString(R.string.error_p2p_connection)
                         mainHandler.post {
                             if (myGen == generation) onStreamError(myGen, message)
                         }
@@ -718,7 +721,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
         } catch (_: Exception) {
-            onStreamError(myGen, "Impossibile avviare il player P2P.")
+            onStreamError(myGen, getString(R.string.player_error_start_p2p))
         }
     }
 
@@ -811,9 +814,11 @@ class PlayerActivity : AppCompatActivity() {
         val bar = seekBar ?: return
         bar.max = sdDuration.coerceAtLeast(1)
         if (!seeking) bar.progress = currentSdOffset.coerceIn(0, bar.max)
-        sdTimeText?.text =
-            "${Formatters.formatDuration(currentSdOffset.toLong())} / " +
-                Formatters.formatDuration(sdDuration.toLong())
+        sdTimeText?.text = getString(
+            R.string.duration_progress_format,
+            Formatters.formatDuration(currentSdOffset.toLong()),
+            Formatters.formatDuration(sdDuration.toLong()),
+        )
     }
 
     private fun restartSd(offset: Int) {

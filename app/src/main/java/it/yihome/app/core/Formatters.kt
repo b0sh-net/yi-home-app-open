@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -8,7 +9,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object Formatters {
-    private val locale = Locale.ITALIAN
+    private val locale: Locale get() = Locale.getDefault()
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
     private val serverModelNames = mapOf(
@@ -25,11 +26,12 @@ object Formatters {
         "90" to "R37GB", "92" to "Y624", "93" to "Y625", "96" to "R44A", "10000" to "IOTV3",
     )
 
-    fun deviceName(device: Device?): String = device?.name?.trim()?.takeIf { it.isNotEmpty() } ?: "YI Camera"
+    fun deviceName(device: Device?): String =
+        device?.name?.trim()?.takeIf { it.isNotEmpty() } ?: AppStrings.get(R.string.default_camera_name)
 
     fun deviceModel(device: Device?): String {
         val model = device?.serverModel?.ifBlank { device.model } ?: ""
-        if (model.isBlank() || model == "1") return "YI Camera"
+        if (model.isBlank() || model == "1") return AppStrings.get(R.string.default_camera_name)
         return "YI ${serverModelNames[model] ?: model}"
     }
 
@@ -47,7 +49,14 @@ object Formatters {
     }
 
     fun sharedLabel(device: Device): String =
-        if (device.isShare) "Condivisa da ${device.fromUser.ifBlank { "un altro account" }}" else "Di tua proprietà"
+        if (device.isShare) {
+            AppStrings.get(
+                R.string.shared_from_format,
+                device.fromUser.ifBlank { AppStrings.get(R.string.shared_from_unknown) },
+            )
+        } else {
+            AppStrings.get(R.string.owned_by_you)
+        }
 
     fun initials(name: String?): String {
         val clean = (name ?: "").trim()
@@ -60,10 +69,10 @@ object Formatters {
     }
 
     fun greeting(): String = when (java.time.LocalTime.now().hour) {
-        in 0..4 -> "Buonanotte"
-        in 5..11 -> "Buongiorno"
-        in 12..17 -> "Buon pomeriggio"
-        else -> "Buonasera"
+        in 0..4 -> AppStrings.get(R.string.greeting_night)
+        in 5..11 -> AppStrings.get(R.string.greeting_morning)
+        in 12..17 -> AppStrings.get(R.string.greeting_afternoon)
+        else -> AppStrings.get(R.string.greeting_evening)
     }
 
     fun greetingName(session: Session?): String {
@@ -71,14 +80,14 @@ object Formatters {
         if (name.isNotEmpty()) return name
         val email = session?.email?.trim().orEmpty()
         if (email.isNotEmpty()) return email.substringBefore('@')
-        return session?.account?.takeIf { it.isNotBlank() } ?: "utente"
+        return session?.account?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.default_user)
     }
 
     fun toMillis(value: Long): Long = Normalizers.toMillis(value)
 
     fun fullDate(value: Long): String {
         val millis = toMillis(value)
-        if (millis <= 0L) return "—"
+        if (millis <= 0L) return AppStrings.get(R.string.value_none)
         return DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale)
             .format(Instant.ofEpochMilli(millis).atZone(zone))
     }
@@ -95,11 +104,11 @@ object Formatters {
         if (millis <= 0L) return ""
         val diff = (System.currentTimeMillis() - millis).coerceAtLeast(0) / 1000
         return when {
-            diff < 60 -> "Adesso"
-            diff < 3600 -> "${diff / 60} min fa"
-            diff < 86_400 -> "${diff / 3600} h fa"
-            diff < 172_800 -> "Ieri"
-            diff < 7 * 86_400 -> "${diff / 86_400} g fa"
+            diff < 60 -> AppStrings.get(R.string.time_now)
+            diff < 3600 -> AppStrings.get(R.string.time_minutes_ago, diff / 60)
+            diff < 86_400 -> AppStrings.get(R.string.time_hours_ago, diff / 3600)
+            diff < 172_800 -> AppStrings.get(R.string.time_yesterday)
+            diff < 7 * 86_400 -> AppStrings.get(R.string.time_days_ago, diff / 86_400)
             else -> DateTimeFormatter.ofPattern("dd/MM/yy", locale)
                 .format(Instant.ofEpochMilli(millis).atZone(zone))
         }
@@ -115,8 +124,8 @@ object Formatters {
         val date = Instant.ofEpochMilli(toMillis(value)).atZone(zone).toLocalDate()
         val today = LocalDate.now(zone)
         return when (date) {
-            today -> "Oggi"
-            today.minusDays(1) -> "Ieri"
+            today -> AppStrings.get(R.string.day_today)
+            today.minusDays(1) -> AppStrings.get(R.string.time_yesterday)
             else -> {
                 val text = DateTimeFormatter.ofPattern("EEEE d MMMM", locale).format(date)
                 text.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
@@ -150,18 +159,20 @@ object Formatters {
         return if (value > 86_400_000L) value / 1000 else value
     }
 
-    enum class AlertKind(val label: String) {
-        MOTION("Movimento rilevato"),
-        PERSON("Persona rilevata"),
-        FACE("Volto rilevato"),
-        BABY("Pianto del neonato"),
-        PET("Animale rilevato"),
-        VEHICLE("Veicolo rilevato"),
-        PACKAGE("Pacco rilevato"),
-        DOORBELL("Campanello premuto"),
-        SOUND("Suono rilevato"),
-        ALARM("Allarme attivato"),
-        OTHER("Evento telecamera"),
+    enum class AlertKind(val labelRes: Int) {
+        MOTION(R.string.alert_motion),
+        PERSON(R.string.alert_person),
+        FACE(R.string.alert_face),
+        BABY(R.string.alert_baby),
+        PET(R.string.alert_pet),
+        VEHICLE(R.string.alert_vehicle),
+        PACKAGE(R.string.alert_package),
+        DOORBELL(R.string.alert_doorbell),
+        SOUND(R.string.alert_sound),
+        ALARM(R.string.alert_alarm),
+        OTHER(R.string.alert_other);
+
+        val label: String get() = AppStrings.get(labelRes)
     }
 
     fun alertKind(alert: AlertItem): AlertKind {
@@ -193,7 +204,7 @@ object Formatters {
         val generic = setOf(
             "alert", "alert event", "event", "motion", "motion detected", "person", "face",
             "baby", "pet", "vehicle", "package", "sound", "alarm", "doorbell", "other",
-            "evento", "movimento", "rilevato", "allarme",
+            "evento", "movimento", "rilevato", "allarme", "movimento rilevato",
         )
         val name = alert.name.trim()
         if (name.isNotEmpty() && name.lowercase(locale) !in generic) return titleCase(name)
@@ -218,13 +229,14 @@ object Formatters {
     }
 
     fun shareStateLabel(state: Int): String = when (state) {
-        1 -> "In attesa"
-        2 -> "Accettata"
-        3 -> "Rifiutata"
-        else -> "Condivisa"
+        1 -> AppStrings.get(R.string.share_pending)
+        2 -> AppStrings.get(R.string.share_accepted)
+        3 -> AppStrings.get(R.string.share_rejected)
+        else -> AppStrings.get(R.string.share_shared)
     }
 
-    fun cloudClipTypeLabel(type: Int): String = if (type == 2) "Evento" else "Smart"
+    fun cloudClipTypeLabel(type: Int): String =
+        AppStrings.get(if (type == 2) R.string.cloud_clip_type_event else R.string.cloud_clip_type_smart)
 
     private fun titleCase(value: String): String {
         val text = value.trim()

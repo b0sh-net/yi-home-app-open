@@ -14,7 +14,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import it.yihome.app.R
@@ -25,7 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Visualizzatore immagini degli eventi cloud, con decrittografia locale YITAR. */
-class ImageViewerActivity : AppCompatActivity() {
+class ImageViewerActivity : BaseActivity() {
     private lateinit var root: FrameLayout
     private lateinit var imageView: ImageView
     private lateinit var progress: ProgressBar
@@ -67,7 +66,7 @@ class ImageViewerActivity : AppCompatActivity() {
             )
             scaleType = ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(Color.BLACK)
-            contentDescription = "Immagine evento"
+            contentDescription = getString(R.string.image_content_desc)
             setOnClickListener { toggleOverlays() }
         }
         root.addView(imageView)
@@ -87,7 +86,7 @@ class ImageViewerActivity : AppCompatActivity() {
         buildErrorOverlay()
 
         if (urls.isEmpty()) {
-            showError("Nessuna immagine disponibile per questo evento.")
+            showError(getString(R.string.image_no_media_event))
         } else {
             updateHeader()
             loadCurrent()
@@ -109,12 +108,12 @@ class ImageViewerActivity : AppCompatActivity() {
             setBackgroundColor(Color.argb(150, 0, 0, 0))
             setPadding(dp(6), dp(6), dp(14), dp(6))
         }
-        val back = iconButton(R.drawable.ic_arrow_back, "Indietro", R.color.surface_white)
+        val back = iconButton(R.drawable.ic_arrow_back, getString(R.string.action_back), R.color.surface_white)
         back.setOnClickListener { finish() }
         topBar.addView(back)
 
         val texts = vbox()
-        titleText = txt(titleValue.ifBlank { "Immagini evento" }, 15.5f, R.color.text_primary, bold = true).apply {
+        titleText = txt(titleValue.ifBlank { getString(R.string.image_viewer_title) }, 15.5f, R.color.text_primary, bold = true).apply {
             setTextColor(Color.WHITE)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -146,9 +145,9 @@ class ImageViewerActivity : AppCompatActivity() {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             visibility = if (urls.size > 1) View.VISIBLE else View.GONE
         }
-        prevButton = viewerNavButton(R.drawable.ic_arrow_back, "Immagine precedente")
+        prevButton = viewerNavButton(R.drawable.ic_arrow_back, getString(R.string.image_prev))
         prevButton.setOnClickListener { go(-1) }
-        nextButton = viewerNavButton(R.drawable.ic_chevron_right, "Immagine successiva")
+        nextButton = viewerNavButton(R.drawable.ic_chevron_right, getString(R.string.image_next))
         nextButton.setOnClickListener { go(1) }
         bottomBar.addView(prevButton)
         bottomBar.addView(
@@ -192,11 +191,11 @@ class ImageViewerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
         errorOverlay.addView(errorText)
-        val retry = button("Riprova", primary = true).apply {
+        val retry = button(getString(R.string.action_retry), primary = true).apply {
             textSize = 13.5f
             minimumHeight = dp(40)
             setOnClickListener {
-                if (urls.isNotEmpty()) loadCurrent() else showError("Nessuna immagine disponibile.")
+                if (urls.isNotEmpty()) loadCurrent() else showError(getString(R.string.image_no_media))
             }
         }
         errorOverlay.addView(retry)
@@ -215,7 +214,7 @@ class ImageViewerActivity : AppCompatActivity() {
             counterText.text = ""
             return
         }
-        counterText.text = "${index + 1} / ${urls.size}"
+        counterText.text = getString(R.string.image_counter_format, index + 1, urls.size)
         val hasPrev = index > 0
         val hasNext = index < urls.lastIndex
         prevButton.isEnabled = hasPrev
@@ -246,7 +245,7 @@ class ImageViewerActivity : AppCompatActivity() {
                 val bitmap = MediaRepository.loadBitmap(url, key, maxSize = 2048)
                 if (token != loadToken || isFinishing || isDestroyed) return@launch
                 if (bitmap == null) {
-                    showError("Immagine non disponibile o formato non supportato.")
+                    showError(getString(R.string.image_unsupported))
                 } else {
                     progress.visibility = View.GONE
                     imageView.setImageBitmap(bitmap)
@@ -263,7 +262,7 @@ class ImageViewerActivity : AppCompatActivity() {
     private fun showError(message: String) {
         if (isFinishing || isDestroyed) return
         progress.visibility = View.GONE
-        errorText.text = message.ifBlank { "Impossibile caricare l'immagine." }
+        errorText.text = message.ifBlank { getString(R.string.image_load_failed) }
         errorOverlay.visibility = View.VISIBLE
     }
 

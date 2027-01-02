@@ -264,11 +264,11 @@ fun Context.loadingView(message: String): LinearLayout = hbox().apply {
     })
 }
 
-fun Context.errorCard(message: String, retryLabel: String = "Riprova", onRetry: () -> Unit): MaterialCardView =
+fun Context.errorCard(message: String, retryLabel: String = "", onRetry: () -> Unit): MaterialCardView =
     card(14).apply {
         val box = vbox()
-        box.add(txt(message.ifBlank { "Si è verificato un errore." }, 14f, R.color.error))
-        val retry = button(retryLabel, primary = false)
+        box.add(txt(message.ifBlank { getString(R.string.error_generic) }, 14f, R.color.error))
+        val retry = button(retryLabel.ifBlank { getString(R.string.action_retry) }, primary = false)
         retry.setOnClickListener { onRetry() }
         box.add(retry, width = ViewGroup.LayoutParams.WRAP_CONTENT, top = 10)
         addView(box)

@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -142,11 +143,11 @@ object MediaRepository {
         val bytes = try {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw MediaException("Impossibile scaricare il media (HTTP ${response.code}).")
+                    throw MediaException(AppStrings.get(R.string.error_media_http, response.code))
                 }
-                val body = response.body ?: throw MediaException("Risposta media vuota.")
+                val body = response.body ?: throw MediaException(AppStrings.get(R.string.error_media_empty))
                 if (body.contentLength() > MAX_BYTES) {
-                    throw MediaException("Il media è troppo grande per essere scaricato.")
+                    throw MediaException(AppStrings.get(R.string.error_media_too_large))
                 }
                 val input = body.byteStream()
                 val output = ByteArrayOutputStream()
@@ -157,7 +158,7 @@ object MediaRepository {
                     if (read < 0) break
                     total += read
                     if (total > MAX_BYTES) {
-                        throw MediaException("Il media è troppo grande per essere scaricato.")
+                        throw MediaException(AppStrings.get(R.string.error_media_too_large))
                     }
                     output.write(buffer, 0, read)
                 }
@@ -166,9 +167,9 @@ object MediaRepository {
         } catch (error: MediaException) {
             throw error
         } catch (error: IOException) {
-            throw MediaException("Impossibile scaricare il media (${error.message ?: "errore di rete"}).")
+            throw MediaException(AppStrings.get(R.string.error_media_download, error.message ?: AppStrings.get(R.string.error_network_unknown)))
         } catch (error: IllegalArgumentException) {
-            throw MediaException("URL del media non valido.")
+            throw MediaException(AppStrings.get(R.string.error_media_url_invalid))
         }
 
         val cleanKey = key.trim()
@@ -176,13 +177,13 @@ object MediaRepository {
         return try {
             CryptoUtils.decryptYitar(bytes, cleanKey)
         } catch (_: Exception) {
-            throw MediaException("Decrittografia del media non riuscita.")
+            throw MediaException(AppStrings.get(R.string.error_media_decrypt))
         }
     }
 
     private fun decodeDataUrl(url: String): ByteArray {
         val comma = url.indexOf(',')
-        if (comma < 0) throw MediaException("Media data URL non valido.")
+        if (comma < 0) throw MediaException(AppStrings.get(R.string.error_media_data_url_invalid))
         val meta = url.substring(0, comma)
         val payload = url.substring(comma + 1)
         return try {
@@ -192,7 +193,7 @@ object MediaRepository {
                 java.net.URLDecoder.decode(payload, "UTF-8").toByteArray(Charsets.UTF_8)
             }
         } catch (_: Exception) {
-            throw MediaException("Media data URL non valido.")
+            throw MediaException(AppStrings.get(R.string.error_media_data_url_invalid))
         }
     }
 }

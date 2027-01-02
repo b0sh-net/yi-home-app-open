@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,7 +78,7 @@ class YiApi(private val store: SessionStore) {
         val chosenRegion = region ?: regionForCall(useSessionRegion)
         val country = store.currentCountry.country
         val base = Constants.regionBase(chosenRegion).toHttpUrlOrNull()
-            ?: throw ApiException(0, "Gateway YI non valido.")
+            ?: throw ApiException(0, AppStrings.get(R.string.error_invalid_gateway))
         val urlBuilder = base.newBuilder().addPathSegments(path.trimStart('/'))
         pairs.forEach { (key, value) -> urlBuilder.addQueryParameter(key, value) }
         val url = urlBuilder.build()
@@ -113,8 +114,10 @@ class YiApi(private val store: SessionStore) {
         } catch (error: IOException) {
             throw ApiException(
                 0,
-                "Impossibile raggiungere il cloud YI (${error.message ?: "errore di rete"}). " +
-                    "Controlla la connessione e riprova.",
+                AppStrings.get(
+                    R.string.error_network_format,
+                    error.message ?: AppStrings.get(R.string.error_network_unknown),
+                ),
             )
         }
 
@@ -129,9 +132,9 @@ class YiApi(private val store: SessionStore) {
                     throw ApiException(
                         res.code,
                         if (res.isSuccessful) {
-                            "Il cloud YI ha restituito una risposta non valida."
+                            AppStrings.get(R.string.error_invalid_response)
                         } else {
-                            "Il cloud YI ha restituito HTTP ${res.code}."
+                            AppStrings.get(R.string.error_http_format, res.code)
                         },
                     )
                 }
@@ -139,14 +142,14 @@ class YiApi(private val store: SessionStore) {
 
             if (!res.isSuccessful) {
                 val record = parsed as? JSONObject
-                val message = record?.let { envelopeMessage(it, "Il cloud YI ha restituito HTTP ${res.code}.") }
-                    ?: "Il cloud YI ha restituito HTTP ${res.code}."
+                val fallback = AppStrings.get(R.string.error_http_format, res.code)
+                val message = record?.let { envelopeMessage(it, fallback) } ?: fallback
                 throw ApiException(res.code, message)
             }
 
             if (parsed !is JSONObject) {
                 if (allowEmpty) return@withContext parsed
-                throw ApiException(res.code, "Risposta inattesa dal cloud YI.")
+                throw ApiException(res.code, AppStrings.get(R.string.error_unexpected_response))
             }
 
             val rawCode = parsed.opt("code")
@@ -175,9 +178,9 @@ class YiApi(private val store: SessionStore) {
 
     private fun errorMessage(record: JSONObject, code: Int): String {
         val known = ERROR_MESSAGES[code]
-        if (known != null) return known
+        if (known != null) return AppStrings.get(known)
         val suffix = if (code != Int.MIN_VALUE) " ($code)" else ""
-        return envelopeMessage(record, "Errore del servizio YI$suffix.")
+        return envelopeMessage(record, AppStrings.get(R.string.error_yi_service_format, suffix))
     }
 
     private fun rawString(pairs: List<Param>): String =
@@ -185,7 +188,7 @@ class YiApi(private val store: SessionStore) {
 
     private suspend fun signed(extra: List<Param>, seq: String = "1"): List<Param> {
         val session = store.currentSession
-            ?: throw ApiException(401, "Accedi per continuare.", sessionExpired = true)
+            ?: throw ApiException(401, AppStrings.get(R.string.error_login_required), sessionExpired = true)
         val pairs = mutableListOf<Param>("seq" to seq, "userid" to session.userId)
         pairs.addAll(extra)
         val signature = CryptoUtils.hmacSha1Base64(
@@ -225,7 +228,7 @@ class YiApi(private val store: SessionStore) {
             Jsons.asString(data.opt("tokenSecret"))
         }
         if (userId.isBlank() || token.isBlank()) {
-            throw ApiException(0, "La risposta di accesso non contiene una sessione valida.")
+            throw ApiException(0, AppStrings.get(R.string.error_login_session_invalid))
         }
         return LoginResult(
             userId = userId,
@@ -442,7 +445,7 @@ class YiApi(private val store: SessionStore) {
     }
 
     suspend fun renameDevice(uid: String, name: String, message: String) {
-        val session = store.currentSession ?: throw ApiException(401, "Accedi per continuare.", true)
+        val session = store.currentSession ?: throw ApiException(401, AppStrings.get(R.string.error_login_required), true)
         val pairs = signed(
             listOf(
                 "token" to session.token,
@@ -455,7 +458,7 @@ class YiApi(private val store: SessionStore) {
     }
 
     suspend fun deleteDevice(uid: String) {
-        val session = store.currentSession ?: throw ApiException(401, "Accedi per continuare.", true)
+        val session = store.currentSession ?: throw ApiException(401, AppStrings.get(R.string.error_login_required), true)
         val pairs = signed(
             listOf(
                 "token" to session.token,
@@ -485,7 +488,7 @@ class YiApi(private val store: SessionStore) {
         lastName: String,
         aiOptionFlag: Boolean,
     ) {
-        val session = store.currentSession ?: throw ApiException(401, "Accedi per continuare.", true)
+        val session = store.currentSession ?: throw ApiException(401, AppStrings.get(R.string.error_login_required), true)
         val base = listOf(
             "seq" to "1",
             "userid" to session.userId,
@@ -514,7 +517,7 @@ class YiApi(private val store: SessionStore) {
     suspend fun resolveP2p(uid: String): P2pCameraParams {
         val devices = getDevices()
         val device = devices.firstOrNull { it.uid == uid }
-            ?: throw ApiException(0, "Questa telecamera non è presente nel tuo account.")
+            ?: throw ApiException(0, AppStrings.get(R.string.error_camera_not_in_account))
         val tnpRaw = call(
             "GET",
             "/v4/tnp/device_info",
@@ -531,7 +534,7 @@ class YiApi(private val store: SessionStore) {
             Jsons.asString(info.opt("license"))
         }.substringBefore(":")
         if (initString.isBlank()) {
-            throw ApiException(0, "Il cloud YI non ha restituito i parametri P2P per questa telecamera.")
+            throw ApiException(0, AppStrings.get(R.string.error_p2p_params_missing))
         }
         val viewPassword = CryptoUtils.decryptDeviceViewPassword(uid, device.p2pPassword)
         return P2pCameraParams(
@@ -550,14 +553,14 @@ class YiApi(private val store: SessionStore) {
 
     companion object {
         private val ERROR_MESSAGES = mapOf(
-            40110 to "Account o password non corretti.",
-            40101 to "Sessione non valida. Accedi di nuovo.",
-            20202 to "Sessione scaduta. Accedi di nuovo.",
-            20253 to "Sessione scaduta. Accedi di nuovo.",
-            30301 to "Questo account richiede una verifica aggiuntiva nell'app YI Home.",
-            50004 to "Il server è occupato. Riprova tra poco.",
-            51125 to "Il server non è riuscito a completare la richiesta.",
-            60001 to "Questa telecamera è offline.",
+            40110 to R.string.err_code_40110,
+            40101 to R.string.err_code_40101,
+            20202 to R.string.err_code_20202,
+            20253 to R.string.err_code_20202,
+            30301 to R.string.err_code_30301,
+            50004 to R.string.err_code_50004,
+            51125 to R.string.err_code_51125,
+            60001 to R.string.err_code_60001,
         )
     }
 }

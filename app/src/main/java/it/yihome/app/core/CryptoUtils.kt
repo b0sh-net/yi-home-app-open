@@ -1,5 +1,6 @@
 package it.yihome.app.core
 
+import it.yihome.app.R
 import android.util.Base64
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -25,7 +26,7 @@ object CryptoUtils {
 
     fun hexToBytes(hex: String): ByteArray {
         val clean = hex.trim()
-        require(clean.length % 2 == 0) { "Hex non valido" }
+        require(clean.length % 2 == 0) { AppStrings.get(R.string.error_invalid_hex) }
         val out = ByteArray(clean.length / 2)
         for (i in out.indices) {
             out[i] = clean.substring(i * 2, i * 2 + 2).toInt(16).toByte()
@@ -35,7 +36,7 @@ object CryptoUtils {
 
     private fun aesKey(secret: String): ByteArray {
         val raw = secret.toByteArray(Charsets.US_ASCII)
-        require(raw.isNotEmpty()) { "Chiave AES vuota" }
+        require(raw.isNotEmpty()) { AppStrings.get(R.string.error_empty_aes_key) }
         return if (raw.size >= 16) raw.copyOfRange(0, 16) else raw.copyOf(16)
     }
 
@@ -74,8 +75,8 @@ object CryptoUtils {
      * con chiave = primi 16 caratteri ASCII di `pic_pwd`/`video_pwd`.
      */
     fun decryptYitar(buffer: ByteArray, keyText: String): ByteArray {
-        require(buffer.size > 4) { "Media cifrato troppo corto" }
-        require(keyText.length >= 16) { "Chiave media non valida" }
+        require(buffer.size > 4) { AppStrings.get(R.string.error_encrypted_media_too_short) }
+        require(keyText.length >= 16) { AppStrings.get(R.string.error_invalid_media_key) }
         val declared = ByteBuffer.wrap(buffer, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and 0xFFFFFFFFL
         val key = keyText.take(16).toByteArray(Charsets.US_ASCII)
         val payload = buffer.copyOfRange(4, buffer.size)
